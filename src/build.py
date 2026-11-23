@@ -94,6 +94,8 @@ urls = []
 # Barèmes 2026 (sources : URSSAF, Agirc-Arrco, service-public.fr). PMSS 2026 = 4 005 €.
 PMSS = 4005
 SMIC = 1867.02  # SMIC mensuel brut 35 h depuis le 1er juin 2026
+ANNUELS = list(range(18000,60001,1000)) + [62000,65000,70000,75000,80000,90000,100000]
+def an_slug(a): return f"salaire-{a}-euros-brut-annuel-en-net"
 def cotis(b, st):
     """Cotisations salariales mensuelles (hors mutuelle) pour un brut mensuel b.
     st : 'nc' non-cadre, 'c' cadre, 'fp' fonctionnaire titulaire (primes = 20 % du brut)."""
@@ -133,6 +135,7 @@ urls.append(page("salaire-brut-net", "Salaire brut en net 2026 : calculateur gra
 """ + AD + """
 <h2>Montants les plus recherchés</h2><p class="chips">""" + "".join(f'<a href="salaire-{m}-euros-brut-en-net.html">{m} € brut</a>' for m in range(1500,5001,100)) + """</p>
 <h2>Net en brut : les montants les plus recherchés</h2><p class="chips">""" + "".join(f'<a href="salaire-{n}-euros-net-en-brut.html">{n} € net</a>' for n in range(1200,4001,100)) + """</p>
+<h2>Salaire brut annuel en net</h2><p class="chips">""" + "".join(f'<a href="{an_slug(a)}.html">{a//1000}\u202f000 € brut/an</a>' for a in ANNUELS) + """</p>
 <h2>Comment passer du brut au net ?</h2>
 <p>Le salaire net correspond au salaire brut diminué des cotisations salariales. Dans le privé en 2026, elles comprennent l'assurance vieillesse (6,90 % jusqu'au plafond de la Sécurité sociale de 4 005 € par mois, plus 0,40 % sur tout le salaire), la retraite complémentaire Agirc-Arrco (3,15 % + 0,86 % jusqu'au plafond, 8,64 % + 1,08 % au-delà) et la CSG-CRDS (9,70 % sur 98,25 % du brut). Cela représente environ 21 % du brut, auxquels s'ajoute la part salariale de votre mutuelle et de votre prévoyance.</p>
 <p>Un cadre paie en plus la cotisation APEC (0,024 %) : sous le plafond de 4 005 €, son net est donc presque identique à celui d'un non-cadre. Pour un fonctionnaire titulaire, la retenue pour pension (11,10 % du traitement indiciaire), la retraite additionnelle sur les primes (5 %) et la CSG-CRDS représentent environ 19 % du brut.</p>
@@ -440,7 +443,7 @@ for m in MONTANTS:
 <h2>Combien touche-t-on réellement avec {fr(m)} € brut ?</h2>
 <p>Sur un salaire brut de {fr(m)} €, un non-cadre du privé paie environ {fr(m-nc)} € de cotisations salariales, soit {fr(pct,1)} % : assurance vieillesse, retraite complémentaire Agirc-Arrco et CSG-CRDS. {cadre_txt}</p>
 <p>Un fonctionnaire titulaire paie la retenue pour pension (11,10 % du traitement indiciaire), la retraite additionnelle sur ses primes et la CSG-CRDS, soit environ {fr(fp)} € net si ses primes représentent 20 % de son brut.</p>
-{smic}<p>Sur une année, {fr(m)} € brut mensuels représentent {fr(m*12)} € brut, soit environ {fr(nc*12)} € net pour un non-cadre, hors primes et treizième mois.</p>
+{smic}<p>Sur une année, {fr(m)} € brut mensuels représentent {fr(m*12)} € brut, soit environ {fr(nc*12)} € net pour un non-cadre, hors primes et treizième mois{(' (détail : <a href="'+an_slug(m*12)+'.html">'+fr(m*12)+' € brut annuel en net</a>)') if m*12 in ANNUELS else ''}.</p>
 <p>Pour un calcul personnalisé (temps partiel, mutuelle, taux de prélèvement à la source), utilisez notre <a href="salaire-brut-net.html">calculateur de salaire brut en net</a>.</p>
 <h2>Montants proches</h2><p>{voisins}</p>
 <p class="note">Estimation indicative avec les taux de cotisations 2026 du régime général. Le montant exact dépend de votre convention collective, de votre mutuelle, de votre prévoyance et de vos avantages.</p>""",
@@ -473,6 +476,42 @@ for n in NETS:
 <p class="note">Estimation indicative avec les taux de cotisations 2026 du régime général. Le montant exact dépend de votre convention collective, de votre mutuelle et de vos avantages.</p>""",
      faq=[(f"{fr(n)} € net, ça fait combien en brut ?",f"Environ {fr(bn)} € brut par mois pour un non-cadre du privé, {fr(bc)} € pour un cadre et {fr(bf)} € pour un fonctionnaire titulaire."),
           (f"Quel salaire brut annuel pour {fr(n)} € net par mois ?",f"Environ {fr(bn*12)} € brut par an pour un non-cadre, sur 12 mois.")]))
+
+# ---------- PAGES « X € BRUT ANNUEL EN NET » ----------
+for a in ANNUELS:
+    m=a/12; nc=net(m,'nc'); ca=net(m,'c'); fp=net(m,'fp')
+    rows="".join(f"<tr><td>{st}</td><td>{fr(net(m,k)*12)}&nbsp;€</td><td>{fr(net(m,k))}&nbsp;€</td><td>{fr(net(m,k)*12/13)}&nbsp;€</td></tr>" for st,k in STATUTS)
+    i=ANNUELS.index(a)
+    vo=" · ".join(f'<a href="{an_slug(v)}.html">{fr(v)} € brut par an</a>' for v in ANNUELS[max(0,i-2):i]+ANNUELS[i+1:i+3])
+    near=min(MONTANTS,key=lambda x:abs(x-m))
+    cot=a-nc*12; pct=cot/a*100
+    smic=(f"<p>À noter : {fr(a)} € brut par an, soit {fr(m,2)} € par mois, est inférieur au SMIC annuel à temps plein ({fr(SMIC*12,2)} € brut, sur la base de {fr(SMIC,2)} € par mois depuis le 1er juin 2026). "
+          f"Ce montant correspond donc à un temps partiel, à un contrat d'apprentissage ou à une année incomplète.</p>") if m < SMIC else ""
+    if m <= PMSS:
+        cadre_txt=(f"Sous le plafond annuel de la Sécurité sociale ({fr(PMSS*12)} € en 2026), un cadre ne paie en plus que l'APEC (0,024 %) : il touche environ {fr(ca*12)} € net par an, quasiment comme un non-cadre.")
+    else:
+        cadre_txt=(f"Ce salaire dépasse le plafond annuel de la Sécurité sociale ({fr(PMSS*12)} € en 2026) : la part au-delà supporte des cotisations de retraite complémentaire plus élevées (8,64 % + 1,08 % + 0,14 %). "
+                   f"Un cadre, qui paie aussi l'APEC (0,024 %), touche environ {fr(ca*12)} € net par an.")
+    k=a//1000
+    urls.append(page(an_slug(a), f"{fr(a)} € brut annuel en net : combien par mois en 2026 ?",
+     f"{fr(a)} € brut par an ({k}k€) font environ {fr(nc*12)} € net annuels, soit {fr(nc)} € net par mois sur 12 mois en 2026 (non-cadre). Détail cadre, 13 mois.",
+     f"""<nav class="crumb"><a href="index.html">Accueil</a> › <a href="salaire-brut-net.html">Salaire brut en net</a> › <span>{fr(a)} € brut par an</span> <em class="upd">Mis à jour : novembre 2026</em></nav>
+<h1>{fr(a)} € brut annuel en net</h1>
+<p class="lead">Un salaire de <b>{fr(a)} € brut par an</b> ({k}k€) correspond à environ <b>{fr(nc*12)} € net par an</b>, soit <b>{fr(nc)} € net par mois</b> sur 12 mois, pour un salarié non-cadre du privé en 2026.</p>
+<div class="card"><div class="tablewrap"><table><thead><tr><th>Statut</th><th>Net par an</th><th>Par mois (×12)</th><th>Par mois (×13)</th></tr></thead><tbody>{rows}</tbody></table></div>
+<p class="note">Net avant prélèvement à la source et avant la part salariale de la mutuelle d'entreprise. Brut mensuel sur 12 mois : {fr(m,2)} €, soit {fr(a/1820.04,2)} € brut de l'heure sur la base de 35 heures par semaine.</p></div>
+""" + AD + f"""
+<h2>Combien touche-t-on par mois avec {fr(a)} € brut par an ?</h2>
+<p>Les offres d'emploi indiquent le plus souvent un salaire <b>brut annuel</b>. Pour le convertir, on divise d'abord par le nombre de versements : sur 12 mois, {fr(a)} € brut donnent {fr(m,2)} € brut par mois. On retire ensuite les cotisations salariales, environ {fr(pct,1)} % du brut pour un non-cadre (assurance vieillesse, retraite complémentaire Agirc-Arrco, CSG-CRDS), soit {fr(cot)} € par an. Il reste environ {fr(nc*12)} € net par an, ou {fr(nc)} € par mois.</p>
+<p>Si votre employeur verse un treizième mois, le même salaire annuel est réparti sur 13 versements : environ {fr(nc*12/13)} € net par mois, plus un treizième mois du même montant (en général en décembre).</p>
+<p>{cadre_txt} Un fonctionnaire titulaire dont les primes représentent 20 % du brut touche environ {fr(fp*12)} € net par an.</p>
+{smic}<p>Ce net est un montant <b>avant impôt</b> : l'impôt sur le revenu est ensuite prélevé à la source selon votre taux. Pour l'estimer, utilisez notre <a href="impot-sur-le-revenu.html">calculateur d'impôt sur le revenu</a>. Pour un calcul personnalisé (mutuelle, temps partiel), passez par le <a href="salaire-brut-net.html">calculateur de salaire brut en net</a> en choisissant la période « Annuel ».</p>
+<p>En mensuel, voir aussi <a href="{sal_slug(near)}.html">{fr(near)} € brut en net</a>.</p>
+<h2>Montants proches</h2><p>{vo}</p>
+<p class="note">Estimation indicative avec les taux de cotisations 2026 du régime général, calculée mois par mois sur un salaire régulier. Le montant exact dépend de votre convention collective, de votre mutuelle, de votre prévoyance et de vos primes.</p>""",
+     faq=[(f"{fr(a)} € brut par an, ça fait combien net par mois ?",f"Environ {fr(nc)} € net par mois sur 12 mois pour un non-cadre du privé ({fr(nc*12/13)} € sur 13 mois), avant impôt et avant mutuelle. Un cadre touche environ {fr(ca)} € net par mois."),
+          (f"Quel est le salaire net annuel pour {fr(a)} € brut ?",f"Environ {fr(nc*12)} € net par an pour un non-cadre, {fr(ca*12)} € pour un cadre et {fr(fp*12)} € pour un fonctionnaire titulaire, avant impôt."),
+          (f"Combien fait {k}k brut en net ?",f"{k}k€ brut, soit {fr(a)} € brut par an, font environ {fr(nc*12)} € net par an, ou {fr(nc)} € net par mois sur 12 mois.")]))
 
 # ---------- CAPACITÉ D'EMPRUNT ----------
 urls.append(page("capacite-emprunt", "Capacité d'emprunt 2026 : combien pouvez-vous emprunter ?",
