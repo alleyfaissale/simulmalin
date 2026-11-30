@@ -22,7 +22,7 @@ def page(slug, title, desc, body, faq=None, script=""):
     tool = slug in ICONS
     crumb = f'<nav class="crumb"><a href="index.html">Accueil</a> › <span>{title.split(":")[0].split("–")[0].strip()}</span> <em class="upd">Mis à jour : novembre 2026</em></nav>' if tool else ""
     rel = ((f'<p class="sources">Sources : {SOURCES[slug]}. Barèmes vérifiés en novembre 2026.</p>' if slug in SOURCES else "") + related(slug)) if tool else ""
-    if slug in ("salaire-brut-net","frais-de-notaire","credit-immobilier","capacite-emprunt","indemnite-licenciement","calcul-tva","jours-entre-deux-dates","impot-sur-le-revenu"):
+    if slug in ("salaire-brut-net","frais-de-notaire","credit-immobilier","capacite-emprunt","indemnite-licenciement","calcul-tva","jours-entre-deux-dates","impot-sur-le-revenu","jours-ouvres"):
         body = body.replace('<div class="card">', '<div class="card calc">', 1)
     url = f"{DOMAIN}/{'' if slug=='index' else slug+'.html'}"
     html = f"""<!doctype html>
@@ -56,7 +56,8 @@ TOOLS = [
  ("Outils du quotidien", [
   ("calcul-tva","🧾","Calcul de TVA","Passez du HT au TTC et inversement.","#f3e8fd"),
   ("calcul-pourcentage","📊","Pourcentages","Remise, augmentation, taux d'évolution.","#e0f7fa"),
-  ("jours-entre-deux-dates","📅","Jours entre deux dates","Jours calendaires et jours ouvrés.","#fce8f3")]),
+  ("jours-entre-deux-dates","📅","Jours entre deux dates","Jours calendaires et jours ouvrés.","#fce8f3"),
+  ("jours-ouvres","🗓️","Jours ouvrés et fériés","Jours ouvrés et ouvrables, jours fériés déduits.","#fff3e0")]),
 ]
 ICONS = {
  "salaire-brut-net":('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',"#1f6feb","#e8f0fe"),
@@ -68,6 +69,7 @@ ICONS = {
  "calcul-tva":('<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',"#8430ce","#f3e8fd"),
  "calcul-pourcentage":('<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',"#007b83","#e0f7fa"),
  "jours-entre-deux-dates":('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',"#c5221f","#fce8f3"),
+ "jours-ouvres":('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15.5l2.5 2.5 5-5"/>',"#e65100","#fff3e0"),
 }
 def icon(slug):
     d,fg,bg=ICONS[slug]
@@ -84,6 +86,7 @@ SOURCES = {
  "credit-immobilier":'<a href="https://www.banque-france.fr" rel="nofollow">Banque de France</a> et recommandations du HCSF',
  "capacite-emprunt":'<a href="https://www.banque-france.fr" rel="nofollow">Banque de France</a> et recommandations du HCSF',
  "calcul-tva":'<a href="https://www.impots.gouv.fr" rel="nofollow">impots.gouv.fr</a>',
+ "jours-ouvres":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2405" rel="nofollow">service-public.gouv.fr</a> et <a href="https://www.legifrance.gouv.fr/codes/id/LEGISCTA000033008129/" rel="nofollow">Code du travail, art. L3133-1</a>',
  "impot-sur-le-revenu":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1419" rel="nofollow">service-public.gouv.fr</a> (loi de finances pour 2026) et <a href="https://www.impots.gouv.fr" rel="nofollow">impots.gouv.fr</a>',
 }
 
@@ -396,9 +399,14 @@ urls.append(page("jours-entre-deux-dates", "Nombre de jours entre deux dates : c
 """ + AD + """
 <div class="card"><h2 style="margin-top:0">Ajouter ou retirer des jours</h2><div class="row"><div><label for="b">Date</label><input id="b" type="date"></div><div><label for="n">Nombre de jours (négatif pour retirer)</label><input id="n" type="number" value="90" data-suffix="jours"></div></div>
 <div class="result"><div class="big" id="res">–</div></div></div>
-<p class="note">Les jours fériés ne sont pas déduits du nombre de jours ouvrés.</p>""",
+<p class="note">Les jours fériés ne sont pas déduits ici. Pour un décompte précis, utilisez notre <a href="jours-ouvres.html">calculateur de jours ouvrés avec jours fériés</a>.</p>
+<h2>Jours calendaires, ouvrables ou ouvrés ?</h2>
+<p>Les <b>jours calendaires</b> sont tous les jours du calendrier, week-ends et jours fériés compris. Un délai de 15 jours calendaires qui commence le 1er du mois se termine donc le 15, quel que soit le nombre de week-ends. Les <b>jours ouvrables</b> vont du lundi au samedi, hors jours fériés, et les <b>jours ouvrés</b> sont les jours travaillés dans l'entreprise, en général du lundi au vendredi.</p>
+<p>Pour savoir combien de jours il reste avant une date (vacances, échéance, anniversaire), saisissez la date du jour en début et la date visée en fin : l'écart affiché est le nombre de jours restants.</p>""",
  faq=[("La date de fin est-elle comptée ?","Non, le calcul donne l'écart entre les deux dates. Ajoutez 1 si vous voulez inclure les deux jours."),
-      ("Quelle différence entre jours ouvrés et ouvrables ?","Les jours ouvrés vont du lundi au vendredi. Les jours ouvrables incluent aussi le samedi.")],
+      ("Quelle différence entre jours ouvrés et ouvrables ?","Les jours ouvrés vont du lundi au vendredi. Les jours ouvrables incluent aussi le samedi."),
+      ("Comment calculer 15 jours calendaires ?","On compte tous les jours, week-ends et jours fériés inclus. Si le délai commence le 1er, le 15e jour calendaire est le 15 du mois. Si le délai court à partir du lendemain d'un événement (cas fréquent en droit), ajoutez 15 jours à la date de l'événement avec l'outil « Ajouter ou retirer des jours »."),
+      ("Combien de jours avant une date ?","Mettez la date d'aujourd'hui en date de début et la date visée en date de fin : le résultat est le nombre de jours restants, sans compter aujourd'hui.")],
  script="""<script>
 const $=id=>document.getElementById(id),D=864e5,iso=d=>d.toISOString().slice(0,10);const t=new Date();$('d1').value=iso(t);$('d2').value=iso(new Date(t.getFullYear(),11,31,12));$('b').value=iso(t);
 function calc(){const a=new Date($('d1').value+'T12:00'),b=new Date($('d2').value+'T12:00');if(!isNaN(a)&&!isNaN(b)){const n=Math.round((b-a)/D);
@@ -406,6 +414,86 @@ $('j').textContent=n.toLocaleString('fr-FR')+' jours';$('s').textContent=(n/7).t
 let o=0,s=Math.sign(n);for(let i=0;i<Math.abs(n);i++){const d=new Date(+a+s*(i+(s>0?1:0))*D).getDay();if(d%6)o++}$('o').textContent=o;bar('bar',[{l:'Jours ouvrés',v:o,c:'var(--accent)'},{l:'Week-ends',v:Math.abs(n)-o,c:'#b9b3a5'}])}
 const c=new Date($('b').value+'T12:00');if(!isNaN(c)){const r=new Date(+c+ +$('n').value*D);$('res').textContent=r.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}}
 document.querySelectorAll('input').forEach(i=>i.oninput=calc);calc();
+</script>"""))
+
+
+# ---------- JOURS OUVRÉS ET FÉRIÉS ----------
+# Jours fériés : art. L3133-1 du Code du travail (11 fêtes légales) ; Alsace-Moselle : Vendredi saint et 26 décembre
+# (service-public.gouv.fr F2405, vérifié le 30/11/2026).
+import datetime as _dt
+def paques(y):
+    a,b,c=y%19,y//100,y%100;d,e=b//4,b%4;f=(b+8)//25;g=(b-f+1)//3;h=(19*a+b-d-g+15)%30;i,k=c//4,c%4
+    l=(32+2*e+2*i-h-k)%7;m=(a+11*h+22*l)//451;mo=(h+l-7*m+114)//31;return _dt.date(y,mo,(h+l-7*m+114)%31+1)
+def feries(y, am=False):
+    P=paques(y);D=_dt.timedelta
+    f=[(_dt.date(y,1,1),"Jour de l'an"),(P+D(1),"Lundi de Pâques"),(_dt.date(y,5,1),"Fête du Travail"),(_dt.date(y,5,8),"Victoire 1945"),
+       (P+D(39),"Ascension"),(P+D(50),"Lundi de Pentecôte"),(_dt.date(y,7,14),"Fête nationale"),(_dt.date(y,8,15),"Assomption"),
+       (_dt.date(y,11,1),"Toussaint"),(_dt.date(y,11,11),"Armistice 1918"),(_dt.date(y,12,25),"Noël")]
+    if am: f+=[(P-D(2),"Vendredi saint"),(_dt.date(y,12,26),"Saint-Étienne")]
+    return sorted(f)
+assert paques(2026)==_dt.date(2026,4,5) and paques(2027)==_dt.date(2027,3,28)
+JOURS=["lundi","mardi","mercredi","jeudi","vendredi","samedi","dimanche"]
+MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"]
+def dfr(d): return f"{JOURS[d.weekday()]} {d.day}{'er' if d.day==1 else ''} {MOIS[d.month-1]} {d.year}"
+def compte(y,mo):
+    fe={d for d,_ in feries(y)};o=ob=0;d=_dt.date(y,mo,1)
+    while d.month==mo:
+        if d not in fe:
+            if d.weekday()<5:o+=1
+            if d.weekday()<6:ob+=1
+        d+=_dt.timedelta(1)
+    return o,ob
+def table_annee(y):
+    rows="".join(f"<tr><td>{MOIS[m-1].capitalize()}</td><td>{compte(y,m)[0]}</td><td>{compte(y,m)[1]}</td></tr>" for m in range(1,13))
+    to=sum(compte(y,m)[0] for m in range(1,13));tb=sum(compte(y,m)[1] for m in range(1,13))
+    return to,tb,f'<div class="tablewrap"><table><thead><tr><th>Mois {y}</th><th>Jours ouvrés</th><th>Jours ouvrables</th></tr></thead><tbody>{rows}<tr><td><b>Total {y}</b></td><td><b>{to}</b></td><td><b>{tb}</b></td></tr></tbody></table></div>'
+def liste_feries(y):
+    return "<ul>"+"".join(f"<li><b>{n}</b> : {dfr(d)}</li>" for d,n in feries(y))+"</ul>"
+o26,b26,t26=table_annee(2026);o27,b27,t27=table_annee(2027)
+FERIES_JS=r"""function paques(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),x=h+l-7*m+114;return Date.UTC(y,Math.floor(x/31)-1,x%31+1)}
+const FC={};function feries(y,am){const k=y+'-'+am;if(FC[k])return FC[k];const P=paques(y),D=864e5,u=(m,d)=>Date.UTC(y,m-1,d);
+const f=[[u(1,1),"Jour de l'an"],[P+D,'Lundi de Pâques'],[u(5,1),'Fête du Travail'],[u(5,8),'Victoire 1945'],[P+39*D,'Ascension'],[P+50*D,'Lundi de Pentecôte'],[u(7,14),'Fête nationale'],[u(8,15),'Assomption'],[u(11,1),'Toussaint'],[u(11,11),'Armistice 1918'],[u(12,25),'Noël']];
+if(am)f.push([P-2*D,'Vendredi saint'],[u(12,26),'Saint-Étienne']);const m=new Map(f);FC[k]=m;return m}"""
+urls.append(page("jours-ouvres", "Calcul des jours ouvrés entre deux dates (jours fériés déduits) – 2026 et 2027",
+ "Calculez le nombre de jours ouvrés et ouvrables entre deux dates, jours fériés déduits (Alsace-Moselle incluse). Calendrier des jours ouvrés 2026 et 2027.",
+ f"""<h1>Calcul des jours ouvrés entre deux dates</h1><p class="lead">Jours ouvrés et ouvrables, jours fériés français déduits automatiquement.</p>
+<div class="card"><div class="row"><div><label for="d1">Date de début (incluse)</label><input id="d1" type="date"></div><div><label for="d2">Date de fin (incluse)</label><input id="d2" type="date"></div></div>
+<div class="row"><div><label for="zone">Jours fériés appliqués</label><select id="zone"><option value="0">France (cas général, 11 jours)</option><option value="1">Alsace-Moselle (13 jours)</option></select></div></div>
+<div class="result" aria-live="polite"><div>Jours ouvrés (lundi au vendredi, hors fériés)</div><div class="big" id="o">–</div><div class="bar" id="bar"></div>
+<div class="kv"><span>Jours ouvrables (lundi au samedi, hors fériés)</span><b id="ob">–</b></div><div class="kv"><span>Jours calendaires</span><b id="cal">–</b></div>
+<div class="kv"><span>Jours fériés tombant en semaine</span><b id="nf">–</b></div><p class="note" id="lf"></p></div></div>
+""" + AD + f"""
+<div class="card"><h2 style="margin-top:0">Ajouter des jours ouvrés à une date</h2><div class="row"><div><label for="b">Date de départ</label><input id="b" type="date"></div><div><label for="n">Nombre de jours ouvrés</label><input id="n" type="number" value="10" min="1" max="500" data-range="1,250,1" data-suffix="jours"></div></div>
+<div class="result"><div>Date atteinte (le jour de départ n'est pas compté)</div><div class="big" id="res" style="font-size:1.5rem">–</div></div></div>
+<h2>Combien de jours ouvrés en 2026 et en 2027 ?</h2>
+<p>En 2026, on compte <b>{o26} jours ouvrés</b> et {b26} jours ouvrables en France (hors Alsace-Moselle). En 2027, on en compte <b>{o27}</b> (et {b27} jours ouvrables), car plusieurs jours fériés tombent un samedi ou un dimanche : 1er mai, 8 mai, 15 août et 25 décembre.</p>
+{t26}{t27}
+<h2>Les jours fériés en France</h2>
+<p>Le Code du travail (article L3133-1) fixe 11 jours fériés. Seul le 1er mai est obligatoirement chômé et payé : pour les autres, tout dépend de votre convention collective ou de l'usage dans l'entreprise. En Alsace-Moselle, le Vendredi saint et le 26 décembre s'ajoutent.</p>
+<h3>Jours fériés 2027</h3>{liste_feries(2027)}
+<h3>Jours fériés 2026</h3>{liste_feries(2026)}
+<h2>Jours ouvrés ou ouvrables : quelle différence ?</h2>
+<p>Les <b>jours ouvrables</b> sont tous les jours de la semaine sauf le jour de repos hebdomadaire (en général le dimanche) et les jours fériés non travaillés : du lundi au samedi. Les <b>jours ouvrés</b> sont les jours effectivement travaillés dans l'entreprise, le plus souvent du lundi au vendredi. Les congés payés se comptent en 30 jours ouvrables ou 25 jours ouvrés par an selon l'entreprise : c'est la même durée de cinq semaines.</p>
+<p>Pour un simple écart en jours calendaires ou pour ajouter des jours à une date, utilisez notre <a href="jours-entre-deux-dates.html">calculateur de jours entre deux dates</a>.</p>
+<p class="note">Le calcul considère comme ouvrés les jours du lundi au vendredi. Les ponts, la journée de solidarité et les fériés propres à l'Outre-mer ne sont pas pris en compte.</p>""",
+ faq=[("Combien y a-t-il de jours ouvrés en 2027 ?",f"{o27} jours ouvrés en 2027 en France hors Alsace-Moselle, contre {o26} en 2026. Le 1er mai, le 8 mai, le 15 août et Noël tombent un week-end en 2027."),
+      ("Les jours fériés sont-ils des jours ouvrés ?","Non, un jour férié chômé n'est pas un jour ouvré. S'il est travaillé dans votre entreprise, il compte comme un jour ouvré normal. Seul le 1er mai est obligatoirement chômé."),
+      ("Le lundi de Pentecôte est-il férié ?","Oui, c'est un jour férié légal. Beaucoup d'entreprises en font la journée de solidarité : il est alors travaillé sans être payé en plus."),
+      ("Comment compter 10 jours ouvrés ?","Partez du lendemain de la date de départ et comptez uniquement les jours du lundi au vendredi qui ne sont pas fériés. L'outil « Ajouter des jours ouvrés » le fait pour vous.")],
+ script="""<script>
+const $=id=>document.getElementById(id),D=864e5;"""+FERIES_JS+"""
+const iso=t=>new Date(t).toISOString().slice(0,10),U=v=>{const p=v.split('-');return Date.UTC(+p[0],p[1]-1,+p[2])},fd=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const now=new Date(),t0=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());$('d1').value=iso(t0);$('d2').value=iso(Date.UTC(now.getFullYear(),11,31));$('b').value=iso(t0);
+function calc(){const am=$('zone').value==='1';let a=U($('d1').value),b=U($('d2').value);
+if(!isNaN(a)&&!isNaN(b)){if(b<a)[a,b]=[b,a];const n=Math.min(Math.round((b-a)/D)+1,36600);let o=0,ob=0,nf=0,we=0;const L=[];
+for(let i=0;i<n;i++){const t=a+i*D,w=new Date(t).getUTCDay(),f=feries(new Date(t).getUTCFullYear(),am).get(t);
+if(w%6===0)we++;else if(f){nf++;if(L.length<15)L.push(f+' ('+new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+')')}else o++;
+if(!f&&w>0)ob++}
+$('o').textContent=o.toLocaleString('fr-FR')+(o>1?' jours':' jour');$('ob').textContent=ob.toLocaleString('fr-FR');$('cal').textContent=n.toLocaleString('fr-FR');$('nf').textContent=nf;
+$('lf').textContent=L.length?'Jours fériés déduits : '+L.join(', ')+(nf>L.length?'…':'')+'.':'';
+bar('bar',[{l:'Jours ouvrés',v:o,c:'var(--accent)'},{l:'Fériés en semaine',v:nf,c:'#c9a227'},{l:'Week-ends',v:we,c:'#b9b3a5'}])}
+let c=U($('b').value),k=Math.max(0,Math.min(2000,Math.round(+$('n').value||0)));if(!isNaN(c)&&k){while(k>0){c+=D;const w=new Date(c).getUTCDay();if(w%6&&!feries(new Date(c).getUTCFullYear(),am).has(c))k--}$('res').textContent=fd(c)}}
+document.querySelectorAll('input,select').forEach(i=>i.oninput=calc);calc();
 </script>"""))
 
 # ---------- PAGES « X € BRUT EN NET » ----------
@@ -629,7 +717,7 @@ urls.append(page("index", "SimulMalin : simulateurs gratuits salaire, notaire, c
 <div class="l"><span>Net avant impôt</span><span class="t" id="hn">–</span></div>
 <a href="salaire-brut-net.html">Calcul détaillé (mutuelle, impôt, annuel) →</a></div></section>
 """ + "".join('<h2 class="cat"'+(' id="outils"' if i==0 else '')+'>'+c+'</h2><div class="grid">'+"".join(card(t) for t in l)+'</div>' for i,(c,l) in enumerate(TOOLS)) + """
-<h2>Recherches populaires</h2><p class="chips">""" + "".join(f'<a href="{u}.html">{t}</a>' for u,t in [("salaire-2000-euros-brut-en-net","2 000 € brut en net"),("salaire-2500-euros-brut-en-net","2 500 € brut en net"),("salaire-3000-euros-brut-en-net","3 000 € brut en net"),("salaire-2000-euros-net-en-brut","2 000 € net en brut"),("frais-de-notaire-200000-euros","Frais de notaire 200 000 €"),("frais-de-notaire-300000-euros","Frais de notaire 300 000 €"),("emprunter-200000-euros-sur-25-ans","Emprunter 200 000 € sur 25 ans"),("emprunter-250000-euros-sur-20-ans","Emprunter 250 000 € sur 20 ans"),("capacite-emprunt","Combien puis-je emprunter ?"),("impot-sur-le-revenu","Calcul impôt 2026")]) + """</p>
+<h2>Recherches populaires</h2><p class="chips">""" + "".join(f'<a href="{u}.html">{t}</a>' for u,t in [("salaire-2000-euros-brut-en-net","2 000 € brut en net"),("salaire-2500-euros-brut-en-net","2 500 € brut en net"),("salaire-3000-euros-brut-en-net","3 000 € brut en net"),("salaire-2000-euros-net-en-brut","2 000 € net en brut"),("frais-de-notaire-200000-euros","Frais de notaire 200 000 €"),("frais-de-notaire-300000-euros","Frais de notaire 300 000 €"),("emprunter-200000-euros-sur-25-ans","Emprunter 200 000 € sur 25 ans"),("emprunter-250000-euros-sur-20-ans","Emprunter 250 000 € sur 20 ans"),("capacite-emprunt","Combien puis-je emprunter ?"),("impot-sur-le-revenu","Calcul impôt 2026"),("jours-ouvres","Jours ouvrés 2027")]) + """</p>
 <h2>Notre méthode</h2>
 <div class="method"><p><b>Des barèmes officiels.</b> Chaque taux vient d'une source publique (Urssaf, service-public.gouv.fr, impots.gouv.fr) et la date de vérification figure en bas de page.</p>
 <p><b>Un calcul qu'on peut refaire.</b> Nous affichons le détail ligne par ligne : vous voyez d'où vient chaque euro, et vous pouvez le vérifier vous-même.</p>
