@@ -7,6 +7,10 @@ AD = '<div class="ad-slot" aria-hidden="true">Publicité</div>'
 
 def fr(n,d=0): return f"{n:,.{d}f}".replace(",","\u202f").replace(".",",")
 
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guides import guides as _guides
+# Titres et liens des guides (sans les chiffres), utilisés dans les menus et les pages outils
+GUIDES_META = [(g["slug"], g["title"], g["desc"], g["tool"]) for g in _guides(lambda *a, **k: "", lambda *a: 1, lambda *a: 1, lambda *a, **k: (0, 1, 1), lambda *a: (0, 0, 0, 0, 1), 4005, 1)]
 PAGES = []
 def page(slug, title, desc, body, faq=None, script=""):
     if slug not in ("index","mentions-legales","confidentialite","contact","a-propos"):
@@ -34,9 +38,9 @@ def page(slug, title, desc, body, faq=None, script=""):
 </head><body>
 <header><div class="wrap"><a class="logo" href="index.html"><img src="favicon.svg" alt="" width="28" height="28">Simul<span>Malin</span></a>
 <form class="search" role="search" onsubmit="return false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Rechercher un calcul…" aria-label="Rechercher un calcul" autocomplete="off"><div id="sr" role="listbox"></div></form>
-<nav><a href="salaire-brut-net.html">Salaire</a><a href="frais-de-notaire.html">Notaire</a><a href="credit-immobilier.html">Crédit</a><a href="index.html#outils">Tous les outils</a></nav></div></header>
+<nav><a href="salaire-brut-net.html">Salaire</a><a href="frais-de-notaire.html">Notaire</a><a href="credit-immobilier.html">Crédit</a><a href="guides.html">Guides</a><a href="index.html#outils">Tous les outils</a></nav></div></header>
 <main class="wrap">{crumb}{body}{faq_html}{rel}{AD if slug not in ('mentions-legales','confidentialite','a-propos','contact') else ''}</main>
-<footer><div class="wrap"><div class="fcols">{FOOT}<div><h3>SimulMalin</h3><a href="a-propos.html">À propos</a><a href="contact.html">Contact</a><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Confidentialité et cookies</a></div></div>
+<footer><div class="wrap"><div class="fcols">{FOOT}<div><h3>SimulMalin</h3><a href="guides.html">Guides pratiques</a><a href="a-propos.html">À propos</a><a href="contact.html">Contact</a><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Confidentialité et cookies</a></div></div>
 <p class="fine">© 2026 {SITE}. Les résultats sont des estimations indicatives et ne remplacent pas l'avis d'un professionnel. Barèmes vérifiés en novembre 2026.</p></div></footer>
 <script>const eur=n=>n.toLocaleString('fr-FR',{{style:'currency',currency:'EUR',maximumFractionDigits:0}}).replace(/\u202f/g,'\u00a0');const eur2=n=>n.toLocaleString('fr-FR',{{style:'currency',currency:'EUR'}}).replace(/\u202f/g,'\u00a0');</script>
 <script src="search.js" defer></script><script src="ui.js"></script>
@@ -77,7 +81,9 @@ def icon(slug):
 def card(t): return f'<a class="tool" href="{t[0]}.html">{icon(t[0])}<span><strong>{t[2]}</strong><small>{t[3]}</small></span></a>'
 def related(slug):
     allt=[t for _,l in TOOLS for t in l if t[0]!=slug][:3]
-    return '<h2>Autres simulateurs utiles</h2><div class="grid">'+"".join(card(t) for t in allt)+'</div>'
+    gl=[g for g in GUIDES_META if g[3]==slug]
+    gh=('<h2>Pour aller plus loin</h2><ul class="guides">'+"".join(f'<li><a href="{g[0]}.html">{g[1]}</a></li>' for g in gl)+'</ul>') if gl else ''
+    return gh+'<h2>Autres simulateurs utiles</h2><div class="grid">'+"".join(card(t) for t in allt)+'</div>'
 
 SOURCES = {
  "salaire-brut-net":'<a href="https://www.urssaf.fr" rel="nofollow">urssaf.fr</a> et <a href="https://www.service-public.gouv.fr" rel="nofollow">service-public.gouv.fr</a>',
@@ -704,6 +710,24 @@ for c in CAPITAUX:
          faq=[(f"Quelle mensualité pour {fr(c)} € sur {y} ans ?",f"Environ {fr(tot)} € par mois avec une assurance à 0,30 %, au taux de {fr(t,2)} %."),
               (f"Quel salaire pour emprunter {fr(c)} € sur {y} ans ?",f"Au moins {fr(revmin)} € net par mois pour le foyer, pour respecter le plafond d'endettement de 35 %.")]))
 
+# ---------- GUIDES ----------
+GUIDES = _guides(fr, cotis, net, impot, notaire, PMSS, SMIC)
+for g in GUIDES:
+    autres = "".join(f'<li><a href="{h["slug"]}.html">{h["title"]}</a></li>' for h in GUIDES if h["slug"] != g["slug"])
+    urls.append(page(g["slug"], g["title"], g["desc"],
+     f"""<nav class="crumb"><a href="index.html">Accueil</a> › <a href="guides.html">Guides</a> › <span>{g["title"]}</span></nav>
+<article class="guide"><h1>{g["title"]}</h1>
+<p class="meta">Lecture : {g["minutes"]} min · Mis à jour en décembre 2026 · Rédaction SimulMalin</p>
+{g["body"]}
+<p class="cta"><a class="btn" href="{g["tool"]}.html">{g["tool_label"]} →</a></p>
+<p class="note">Ce guide a une vocation pédagogique. Les montants sont calculés avec les barèmes 2026 et ne remplacent pas l'avis d'un professionnel (expert-comptable, notaire, avocat, conseiller bancaire).</p></article>
+<h2>Autres guides</h2><ul class="guides">{autres}</ul>"""))
+urls.append(page("guides", "Guides pratiques : salaire, impôts, immobilier, travail",
+ "Nos guides expliquent pas à pas la fiche de paie, l'impôt sur le revenu, les frais de notaire, le crédit immobilier et la rupture conventionnelle.",
+ """<h1>Guides pratiques</h1>
+<p class="lead">Nos simulateurs donnent un chiffre ; nos guides expliquent d'où il vient. Chaque guide reprend les règles officielles 2026, avec des exemples calculés par les mêmes formules que nos outils.</p>
+<div class="guide-list">""" + "".join(f'<a class="gcard" href="{g["slug"]}.html"><strong>{g["title"]}</strong><small>{g["desc"]}</small><em>{g["minutes"]} min de lecture</em></a>' for g in GUIDES) + "</div>"))
+
 # ---------- ACCUEIL ----------
 urls.append(page("index", "SimulMalin : simulateurs gratuits salaire, notaire, crédit",
  "Calculateurs gratuits et instantanés : salaire brut en net, frais de notaire, mensualités de crédit immobilier. Simple, rapide, sans inscription.",
@@ -717,6 +741,7 @@ urls.append(page("index", "SimulMalin : simulateurs gratuits salaire, notaire, c
 <div class="l"><span>Net avant impôt</span><span class="t" id="hn">–</span></div>
 <a href="salaire-brut-net.html">Calcul détaillé (mutuelle, impôt, annuel) →</a></div></section>
 """ + "".join('<h2 class="cat"'+(' id="outils"' if i==0 else '')+'>'+c+'</h2><div class="grid">'+"".join(card(t) for t in l)+'</div>' for i,(c,l) in enumerate(TOOLS)) + """
+<h2>Guides pratiques</h2><ul class="guides">""" + "".join(f'<li><a href="{g[0]}.html">{g[1]}</a></li>' for g in GUIDES_META) + """</ul>
 <h2>Recherches populaires</h2><p class="chips">""" + "".join(f'<a href="{u}.html">{t}</a>' for u,t in [("salaire-2000-euros-brut-en-net","2 000 € brut en net"),("salaire-2500-euros-brut-en-net","2 500 € brut en net"),("salaire-3000-euros-brut-en-net","3 000 € brut en net"),("salaire-2000-euros-net-en-brut","2 000 € net en brut"),("frais-de-notaire-200000-euros","Frais de notaire 200 000 €"),("frais-de-notaire-300000-euros","Frais de notaire 300 000 €"),("emprunter-200000-euros-sur-25-ans","Emprunter 200 000 € sur 25 ans"),("emprunter-250000-euros-sur-20-ans","Emprunter 250 000 € sur 20 ans"),("capacite-emprunt","Combien puis-je emprunter ?"),("impot-sur-le-revenu","Calcul impôt 2026"),("jours-ouvres","Jours ouvrés 2027")]) + """</p>
 <h2>Notre méthode</h2>
 <div class="method"><p><b>Des barèmes officiels.</b> Chaque taux vient d'une source publique (Urssaf, service-public.gouv.fr, impots.gouv.fr) et la date de vérification figure en bas de page.</p>
@@ -729,10 +754,25 @@ hb.oninput=h;document.querySelectorAll('.seg button').forEach(x=>x.onclick=()=>{
 </script>"""))
 
 
-page("a-propos","À propos de SimulMalin","SimulMalin propose des simulateurs gratuits et pédagogiques pour les calculs du quotidien : salaire, immobilier, crédit, TVA.",
- """<h1>À propos de SimulMalin</h1><div class="card"><p>SimulMalin est né d'un constat simple : les calculs du quotidien (salaire net, frais de notaire, mensualités de crédit…) sont souvent mal expliqués, éparpillés ou noyés sous la publicité.</p>
-<p>Notre objectif est de proposer des outils <b>gratuits, rapides et pédagogiques</b>. Chaque simulateur s'appuie sur les barèmes publics en vigueur, détaille son calcul et répond aux questions les plus fréquentes.</p>
-<p>Nos outils fournissent des estimations : pour une décision importante, rapprochez-vous toujours d'un professionnel (notaire, banque, conseiller). Une erreur ou une suggestion ? <a href="contact.html">Écrivez-nous</a>, nous corrigeons rapidement.</p></div>""")
+page("a-propos","À propos de SimulMalin","SimulMalin est un site indépendant de simulateurs et de guides gratuits sur le salaire, l'impôt, l'immobilier et le droit du travail.",
+ """<h1>À propos de SimulMalin</h1><div class="card guide">
+<p>SimulMalin est un site indépendant, lancé en 2026, qui aide à faire les calculs d'argent du quotidien : salaire brut en net, impôt sur le revenu, frais de notaire, crédit immobilier, indemnité de rupture, jours ouvrés. Il est né d'un constat simple : ces règles sont publiques, mais elles sont éparpillées entre plusieurs sites officiels, rédigées dans un langage difficile, et rarement accompagnées d'exemples chiffrés.</p>
+<h2>Ce que nous proposons</h2>
+<p><b>Des simulateurs</b> qui donnent un résultat immédiat et détaillent chaque ligne du calcul, pour que vous puissiez le vérifier vous-même. <b>Des pages de référence</b> pour les montants les plus recherchés (par exemple « 2 500 € brut en net » ou « frais de notaire pour 300 000 € »), qui répondent directement à la question sans avoir à saisir quoi que ce soit. <b>Des <a href="guides.html">guides pratiques</a></b>, rédigés à la main, qui expliquent les règles derrière les chiffres : la fiche de paie, le barème de l'impôt, les étapes d'un achat immobilier, la rupture conventionnelle.</p>
+<h2>Notre méthode</h2>
+<ul>
+<li><b>Des sources officielles uniquement.</b> Les taux et barèmes viennent de l'Urssaf, de service-public.gouv.fr, d'impots.gouv.fr, de Légifrance et de la Banque de France. Chaque outil cite ses sources et la date de leur dernière vérification.</li>
+<li><b>Une seule formule pour tout le site.</b> Les exemples des guides et les pages de référence sont calculés par les mêmes formules que les simulateurs : un chiffre est toujours le même, où qu'il apparaisse.</li>
+<li><b>Des mises à jour à chaque changement de règle</b> : loi de finances en début d'année, revalorisation du SMIC, nouveau plafond de la Sécurité sociale, changement des droits de mutation.</li>
+<li><b>Des limites affichées.</b> Nos résultats sont des estimations : ils ne tiennent pas compte de toutes les situations particulières (convention collective, régime spécial, avantages en nature). Nous le précisons sous chaque calcul.</li>
+</ul>
+<h2>Vos données</h2>
+<p>Les montants que vous saisissez restent dans votre navigateur : ils ne sont ni envoyés ni enregistrés. Il n'y a pas de compte à créer, pas de formulaire de contact commercial, pas de revente de données. Voir notre <a href="confidentialite.html">politique de confidentialité</a>.</p>
+<h2>Comment le site est financé</h2>
+<p>SimulMalin est gratuit. Il est financé par de la publicité affichée via Google AdSense, clairement séparée du contenu. Aucun annonceur, banque ou courtier n'influence nos calculs ni nos explications, et nous ne touchons aucune commission sur les produits financiers.</p>
+<h2>Signaler une erreur</h2>
+<p>Une règle a changé, un calcul vous semble faux, une situation n'est pas couverte ? Écrivez à <a href="mailto:contact@simulmalin.fr">contact@simulmalin.fr</a>. Nous vérifions chaque signalement, corrigeons le site et mettons à jour la date de vérification de la page concernée.</p>
+</div>""")
 page("contact","Contact – SimulMalin","Contactez l'équipe SimulMalin pour signaler une erreur, proposer un nouveau simulateur ou toute autre demande.",
  """<h1>Contact</h1><div class="card"><p>Une erreur dans un calcul, une idée de nouveau simulateur, une demande de partenariat ? Écrivez-nous :</p>
 <p class="big" style="font-size:1.3rem"><a href="mailto:contact@simulmalin.fr">contact@simulmalin.fr</a></p><p class="note">Nous répondons généralement sous 48 heures ouvrées.</p></div>""")
