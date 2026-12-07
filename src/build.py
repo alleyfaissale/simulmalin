@@ -96,8 +96,8 @@ urls = []
 # ---------- SALAIRE ----------
 # Barèmes 2026 (sources : URSSAF, Agirc-Arrco, service-public.fr). PMSS 2026 = 4 005 €.
 PMSS = 4005
-SMIC = 1867.02  # SMIC mensuel brut 35 h depuis le 1er juin 2026
-ANNUELS = list(range(18000,60001,1000)) + [62000,65000,70000,75000,80000,90000,100000]
+SMIC = 1897.35  # SMIC mensuel brut 35 h depuis le 1er décembre 2026 (décret n° 2026-1082 du 25/11/2026, 12,51 €/h)
+ANNUELS = sorted(list(range(18000,60001,1000)) + list(range(18500,49501,1000)) + [62000,65000,70000,75000,80000,90000,100000])
 def an_slug(a): return f"salaire-{a}-euros-brut-annuel-en-net"
 def cotis(b, st):
     """Cotisations salariales mensuelles (hors mutuelle) pour un brut mensuel b.
@@ -138,7 +138,8 @@ urls.append(page("salaire-brut-net", "Salaire brut en net 2026 : calculateur gra
 """ + AD + """
 <h2>Montants les plus recherchés</h2><p class="chips">""" + "".join(f'<a href="salaire-{m}-euros-brut-en-net.html">{m} € brut</a>' for m in range(1500,5001,100)) + """</p>
 <h2>Net en brut : les montants les plus recherchés</h2><p class="chips">""" + "".join(f'<a href="salaire-{n}-euros-net-en-brut.html">{n} € net</a>' for n in range(1200,4001,100)) + """</p>
-<h2>Salaire brut annuel en net</h2><p class="chips">""" + "".join(f'<a href="{an_slug(a)}.html">{a//1000}\u202f000 € brut/an</a>' for a in ANNUELS) + """</p>
+<h2>Salaire brut annuel en net</h2><p class="chips">""" + "".join(f'<a href="{an_slug(a)}.html">{a//1000}\u202f000 € brut/an</a>' for a in ANNUELS if a%1000==0) + """</p>
+<p>Montants intermédiaires : """ + " · ".join(f'<a href="{an_slug(a)}.html">{fr(a)} €</a>' for a in ANNUELS if a%1000) + """.</p>
 <h2>Comment passer du brut au net ?</h2>
 <p>Le salaire net correspond au salaire brut diminué des cotisations salariales. Dans le privé en 2026, elles comprennent l'assurance vieillesse (6,90 % jusqu'au plafond de la Sécurité sociale de 4 005 € par mois, plus 0,40 % sur tout le salaire), la retraite complémentaire Agirc-Arrco (3,15 % + 0,86 % jusqu'au plafond, 8,64 % + 1,08 % au-delà) et la CSG-CRDS (9,70 % sur 98,25 % du brut). Cela représente environ 21 % du brut, auxquels s'ajoute la part salariale de votre mutuelle et de votre prévoyance.</p>
 <p>Un cadre paie en plus la cotisation APEC (0,024 %) : sous le plafond de 4 005 €, son net est donc presque identique à celui d'un non-cadre. Pour un fonctionnaire titulaire, la retenue pour pension (11,10 % du traitement indiciaire), la retraite additionnelle sur les primes (5 %) et la CSG-CRDS représentent environ 19 % du brut.</p>
@@ -512,7 +513,7 @@ for m in MONTANTS:
     nc=net(m,'nc'); ca=net(m,'c'); fp=net(m,'fp')
     pct=cotis(m,'nc')/m*100
     i=MONTANTS.index(m);voisins=" · ".join(f'<a href="{sal_slug(v)}.html">{fr(v)} € brut</a>' for v in MONTANTS[max(0,i-2):i]+MONTANTS[i+1:i+3])+f' · <a href="{net_slug(round(net(m,"nc")/100)*100)}.html">Et dans l\'autre sens : {fr(round(net(m,"nc")/100)*100)} € net en brut</a>' if 1200<=round(net(m,"nc")/100)*100<=4000 else " · ".join(f'<a href="{sal_slug(v)}.html">{fr(v)} € brut</a>' for v in MONTANTS[max(0,i-2):i]+MONTANTS[i+1:i+3])
-    smic = (f"<p>À noter : {fr(m)} € brut est inférieur au SMIC mensuel à temps plein ({fr(SMIC,2)} € brut depuis le 1er juin 2026). "
+    smic = (f"<p>À noter : {fr(m)} € brut est inférieur au SMIC mensuel à temps plein ({fr(SMIC,2)} € brut depuis le 1er décembre 2026). "
             f"Ce montant correspond donc à un temps partiel, à un contrat d'apprentissage ou à un salaire d'avant la dernière revalorisation.</p>") if m < SMIC else ""
     if m <= PMSS:
         cadre_txt = (f"Pour un cadre, la seule cotisation en plus est l'APEC (0,024 %), soit environ {fr(ca)} € net : sous le plafond de la Sécurité sociale "
@@ -522,7 +523,7 @@ for m in MONTANTS:
                      f"de retraite complémentaire plus élevées (8,64 % + 1,08 % + 0,14 %). Un cadre, qui paie aussi l'APEC (0,024 %), touche environ {fr(ca)} € net.")
     urls.append(page(sal_slug(m), f"{fr(m)} € brut en net : combien touche-t-on en 2026 ?",
      f"{fr(m)} € brut par mois correspondent à environ {fr(nc)} € net avant impôt en 2026 dans le privé. Détail cadre, fonction publique, annuel et horaire.",
-     f"""<nav class="crumb"><a href="index.html">Accueil</a> › <a href="salaire-brut-net.html">Salaire brut en net</a> › <span>{fr(m)} € brut</span> <em class="upd">Mis à jour : novembre 2026</em></nav>
+     f"""<nav class="crumb"><a href="index.html">Accueil</a> › <a href="salaire-brut-net.html">Salaire brut en net</a> › <span>{fr(m)} € brut</span> <em class="upd">Mis à jour : décembre 2026</em></nav>
 <h1>{fr(m)} € brut en net</h1>
 <p class="lead">Un salaire de <b>{fr(m)} € brut par mois</b> correspond à environ <b>{fr(nc)} € net</b> avant impôt pour un salarié non-cadre du privé en 2026.</p>
 <div class="card"><div class="tablewrap"><table><thead><tr><th>Statut</th><th>Net mensuel</th><th>Net annuel</th><th>Net horaire</th></tr></thead><tbody>{rows}</tbody></table></div>
@@ -545,11 +546,11 @@ for n in NETS:
     rows="".join(f"<tr><td>{st}</td><td>{fr(brut_de(n,k))}&nbsp;€</td><td>{fr(brut_de(n,k)*12)}&nbsp;€</td><td>{fr(brut_de(n,k)/151.67,2)}&nbsp;€</td></tr>" for st,k in STATUTS)
     vo=" · ".join(f'<a href="{net_slug(v)}.html">{fr(v)} € net</a>' for v in (n-200,n-100,n+100,n+200) if v in NETS)
     near=min(MONTANTS,key=lambda x:abs(x-bn))
-    smic=(f"<p>Pour comparaison, le SMIC mensuel à temps plein est de {fr(SMIC,2)} € brut depuis le 1er juin 2026, soit environ {fr(net(SMIC,'nc'))} € net. "
+    smic=(f"<p>Pour comparaison, le SMIC mensuel à temps plein est de {fr(SMIC,2)} € brut depuis le 1er décembre 2026, soit environ {fr(net(SMIC,'nc'))} € net. "
           f"Un net de {fr(n)} € correspond donc à un temps partiel ou à un salaire inférieur au minimum légal à temps plein.</p>") if bn<SMIC else ""
     urls.append(page(net_slug(n), f"{fr(n)} € net en brut : quel salaire brut en 2026 ?",
      f"Pour toucher {fr(n)} € net par mois en 2026, il faut environ {fr(bn)} € brut dans le privé (non-cadre). Détail cadre, fonction publique, annuel et horaire.",
-     f"""<nav class="crumb"><a href="index.html">Accueil</a> › <a href="salaire-brut-net.html">Salaire brut en net</a> › <span>{fr(n)} € net</span> <em class="upd">Mis à jour : novembre 2026</em></nav>
+     f"""<nav class="crumb"><a href="index.html">Accueil</a> › <a href="salaire-brut-net.html">Salaire brut en net</a> › <span>{fr(n)} € net</span> <em class="upd">Mis à jour : décembre 2026</em></nav>
 <h1>{fr(n)} € net en brut</h1>
 <p class="lead">Pour toucher <b>{fr(n)} € net par mois</b> avant impôt, un salarié non-cadre du privé doit gagner environ <b>{fr(bn)} € brut</b> en 2026.</p>
 <div class="card"><div class="tablewrap"><table><thead><tr><th>Statut</th><th>Brut mensuel</th><th>Brut annuel</th><th>Brut horaire</th></tr></thead><tbody>{rows}</tbody></table></div>
@@ -573,17 +574,17 @@ for a in ANNUELS:
     vo=" · ".join(f'<a href="{an_slug(v)}.html">{fr(v)} € brut par an</a>' for v in ANNUELS[max(0,i-2):i]+ANNUELS[i+1:i+3])
     near=min(MONTANTS,key=lambda x:abs(x-m))
     cot=a-nc*12; pct=cot/a*100
-    smic=(f"<p>À noter : {fr(a)} € brut par an, soit {fr(m,2)} € par mois, est inférieur au SMIC annuel à temps plein ({fr(SMIC*12,2)} € brut, sur la base de {fr(SMIC,2)} € par mois depuis le 1er juin 2026). "
+    smic=(f"<p>À noter : {fr(a)} € brut par an, soit {fr(m,2)} € par mois, est inférieur au SMIC annuel à temps plein ({fr(SMIC*12,2)} € brut, sur la base de {fr(SMIC,2)} € par mois depuis le 1er décembre 2026). "
           f"Ce montant correspond donc à un temps partiel, à un contrat d'apprentissage ou à une année incomplète.</p>") if m < SMIC else ""
     if m <= PMSS:
         cadre_txt=(f"Sous le plafond annuel de la Sécurité sociale ({fr(PMSS*12)} € en 2026), un cadre ne paie en plus que l'APEC (0,024 %) : il touche environ {fr(ca*12)} € net par an, quasiment comme un non-cadre.")
     else:
         cadre_txt=(f"Ce salaire dépasse le plafond annuel de la Sécurité sociale ({fr(PMSS*12)} € en 2026) : la part au-delà supporte des cotisations de retraite complémentaire plus élevées (8,64 % + 1,08 % + 0,14 %). "
                    f"Un cadre, qui paie aussi l'APEC (0,024 %), touche environ {fr(ca*12)} € net par an.")
-    k=a//1000
+    k=fr(a/1000,1 if a%1000 else 0)
     urls.append(page(an_slug(a), f"{fr(a)} € brut annuel en net : combien par mois en 2026 ?",
      f"{fr(a)} € brut par an ({k}k€) font environ {fr(nc*12)} € net annuels, soit {fr(nc)} € net par mois sur 12 mois en 2026 (non-cadre). Détail cadre, 13 mois.",
-     f"""<nav class="crumb"><a href="index.html">Accueil</a> › <a href="salaire-brut-net.html">Salaire brut en net</a> › <span>{fr(a)} € brut par an</span> <em class="upd">Mis à jour : novembre 2026</em></nav>
+     f"""<nav class="crumb"><a href="index.html">Accueil</a> › <a href="salaire-brut-net.html">Salaire brut en net</a> › <span>{fr(a)} € brut par an</span> <em class="upd">Mis à jour : décembre 2026</em></nav>
 <h1>{fr(a)} € brut annuel en net</h1>
 <p class="lead">Un salaire de <b>{fr(a)} € brut par an</b> ({k}k€) correspond à environ <b>{fr(nc*12)} € net par an</b>, soit <b>{fr(nc)} € net par mois</b> sur 12 mois, pour un salarié non-cadre du privé en 2026.</p>
 <div class="card"><div class="tablewrap"><table><thead><tr><th>Statut</th><th>Net par an</th><th>Par mois (×12)</th><th>Par mois (×13)</th></tr></thead><tbody>{rows}</tbody></table></div>
@@ -599,7 +600,8 @@ for a in ANNUELS:
 <p class="note">Estimation indicative avec les taux de cotisations 2026 du régime général, calculée mois par mois sur un salaire régulier. Le montant exact dépend de votre convention collective, de votre mutuelle, de votre prévoyance et de vos primes.</p>""",
      faq=[(f"{fr(a)} € brut par an, ça fait combien net par mois ?",f"Environ {fr(nc)} € net par mois sur 12 mois pour un non-cadre du privé ({fr(nc*12/13)} € sur 13 mois), avant impôt et avant mutuelle. Un cadre touche environ {fr(ca)} € net par mois."),
           (f"Quel est le salaire net annuel pour {fr(a)} € brut ?",f"Environ {fr(nc*12)} € net par an pour un non-cadre, {fr(ca*12)} € pour un cadre et {fr(fp*12)} € pour un fonctionnaire titulaire, avant impôt."),
-          (f"Combien fait {k}k brut en net ?",f"{k}k€ brut, soit {fr(a)} € brut par an, font environ {fr(nc*12)} € net par an, ou {fr(nc)} € net par mois sur 12 mois.")]))
+          (f"Combien fait {k}k brut en net ?",f"{k}k€ brut, soit {fr(a)} € brut par an, font environ {fr(nc*12)} € net par an, ou {fr(nc)} € net par mois sur 12 mois."),
+          (f"{k}k par an, ça fait combien par mois ?",f"{k}k€ par an représentent {fr(m,2)} € brut par mois sur 12 mois ({fr(a/13,2)} € sur 13 mois), soit environ {fr(nc)} € net par mois pour un non-cadre du privé.")]))
 
 # ---------- CAPACITÉ D'EMPRUNT ----------
 urls.append(page("capacite-emprunt", "Capacité d'emprunt 2026 : combien pouvez-vous emprunter ?",
