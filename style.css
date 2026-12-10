@@ -56,6 +56,14 @@ table{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:
 details{border-bottom:1px solid var(--rule);padding:12px 2px}details:first-of-type{border-top:1px solid var(--rule)}summary{cursor:pointer;font-weight:600}details p{margin:8px 0 0}
 .note{font-size:.86rem;color:var(--muted)}
 .sources{font-size:.85rem;color:var(--muted);border-top:1px solid var(--rule);padding-top:12px;margin-top:28px}
+/* guides */
+.guide{max-width:72ch}.guide p,.guide li{line-height:1.7}.guide h2{margin-top:32px}.guide ul,.guide ol{padding-left:1.3em}.guide li{margin:6px 0}
+.guide .meta{font-size:.86rem;color:var(--muted);margin-top:-4px}
+.guide .cta{margin:28px 0 12px}.btn{display:inline-block;background:var(--accent);color:var(--accent-ink);padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600}.btn:hover{filter:brightness(1.08)}
+.guides{padding-left:1.2em}.guides li{margin:6px 0}
+.guide-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:20px}
+.gcard{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:16px 18px;text-decoration:none;color:var(--text)}
+.gcard:hover{border-color:var(--accent)}.gcard strong{font-family:var(--serif);font-size:1.1rem;font-weight:600}.gcard small{color:var(--muted);line-height:1.5}.gcard em{font-style:normal;font-size:.82rem;color:var(--accent)}
 .ad-slot{display:none} /* emplacements masqués tant qu'AdSense n'est pas activé */
 
 
