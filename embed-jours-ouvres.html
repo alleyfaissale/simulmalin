@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Jours ouvrés et fériés – SimulMalin</title><link rel="canonical" href="https://simulmalin.fr/jours-ouvres.html"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><base target="_blank">
+</head><body class="embed-body"><main class="wrap"><div class="card calc"><div class="row"><div><label for="d1">Date de début (incluse)</label><input id="d1" type="date"></div><div><label for="d2">Date de fin (incluse)</label><input id="d2" type="date"></div></div>
+<div class="row"><div><label for="zone">Jours fériés appliqués</label><select id="zone"><option value="0">France (cas général, 11 jours)</option><option value="1">Alsace-Moselle (13 jours)</option></select></div></div>
+<div class="result" aria-live="polite"><div>Jours ouvrés (lundi au vendredi, hors fériés)</div><div class="big" id="o">–</div><div class="bar" id="bar"></div>
+<div class="kv"><span>Jours ouvrables (lundi au samedi, hors fériés)</span><b id="ob">–</b></div><div class="kv"><span>Jours calendaires</span><b id="cal">–</b></div>
+<div class="kv"><span>Jours fériés tombant en semaine</span><b id="nf">–</b></div><p class="note" id="lf"></p></div></div><div class="card"><h2 style="margin-top:0">Ajouter des jours ouvrés à une date</h2><div class="row"><div><label for="b">Date de départ</label><input id="b" type="date"></div><div><label for="n">Nombre de jours ouvrés</label><input id="n" type="number" value="10" min="1" max="500" data-range="1,250,1" data-suffix="jours"></div></div>
+<div class="result"><div>Date atteinte (le jour de départ n'est pas compté)</div><div class="big" id="res" style="font-size:1.5rem">–</div></div></div><p class="embed-by">Simulateur <a href="jours-ouvres.html">SimulMalin</a> · résultats indicatifs</p></main>
+<script>const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).replace(/\u202f/g,'\u00a0');const eur2=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}).replace(/\u202f/g,'\u00a0');</script>
+<script src="ui.js"></script>
+<script>
+const $=id=>document.getElementById(id),D=864e5;function paques(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),x=h+l-7*m+114;return Date.UTC(y,Math.floor(x/31)-1,x%31+1)}
+const FC={};function feries(y,am){const k=y+'-'+am;if(FC[k])return FC[k];const P=paques(y),D=864e5,u=(m,d)=>Date.UTC(y,m-1,d);
+const f=[[u(1,1),"Jour de l'an"],[P+D,'Lundi de Pâques'],[u(5,1),'Fête du Travail'],[u(5,8),'Victoire 1945'],[P+39*D,'Ascension'],[P+50*D,'Lundi de Pentecôte'],[u(7,14),'Fête nationale'],[u(8,15),'Assomption'],[u(11,1),'Toussaint'],[u(11,11),'Armistice 1918'],[u(12,25),'Noël']];
+if(am)f.push([P-2*D,'Vendredi saint'],[u(12,26),'Saint-Étienne']);const m=new Map(f);FC[k]=m;return m}
+const iso=t=>new Date(t).toISOString().slice(0,10),U=v=>{const p=v.split('-');return Date.UTC(+p[0],p[1]-1,+p[2])},fd=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const now=new Date(),t0=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());$('d1').value=iso(t0);$('d2').value=iso(Date.UTC(now.getFullYear(),11,31));$('b').value=iso(t0);
+function calc(){const am=$('zone').value==='1';let a=U($('d1').value),b=U($('d2').value);
+if(!isNaN(a)&&!isNaN(b)){if(b<a)[a,b]=[b,a];const n=Math.min(Math.round((b-a)/D)+1,36600);let o=0,ob=0,nf=0,we=0;const L=[];
+for(let i=0;i<n;i++){const t=a+i*D,w=new Date(t).getUTCDay(),f=feries(new Date(t).getUTCFullYear(),am).get(t);
+if(w%6===0)we++;else if(f){nf++;if(L.length<15)L.push(f+' ('+new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+')')}else o++;
+if(!f&&w>0)ob++}
+$('o').textContent=o.toLocaleString('fr-FR')+(o>1?' jours':' jour');$('ob').textContent=ob.toLocaleString('fr-FR');$('cal').textContent=n.toLocaleString('fr-FR');$('nf').textContent=nf;
+$('lf').textContent=L.length?'Jours fériés déduits : '+L.join(', ')+(nf>L.length?'…':'')+'.':'';
+bar('bar',[{l:'Jours ouvrés',v:o,c:'var(--accent)'},{l:'Fériés en semaine',v:nf,c:'#c9a227'},{l:'Week-ends',v:we,c:'#b9b3a5'}])}
+let c=U($('b').value),k=Math.max(0,Math.min(2000,Math.round(+$('n').value||0)));if(!isNaN(c)&&k){while(k>0){c+=D;const w=new Date(c).getUTCDay();if(w%6&&!feries(new Date(c).getUTCFullYear(),am).has(c))k--}$('res').textContent=fd(c)}}
+document.querySelectorAll('input,select').forEach(i=>i.oninput=calc);calc();
+</script>
+<script>(function(){function h(){parent.postMessage({simulmalin:1,h:document.documentElement.scrollHeight},'*')}addEventListener('load',h);addEventListener('input',function(){setTimeout(h,50)});addEventListener('change',h)})()</script></body></html>

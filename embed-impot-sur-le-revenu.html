@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Impôt sur le revenu – SimulMalin</title><link rel="canonical" href="https://simulmalin.fr/impot-sur-le-revenu.html"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><base target="_blank">
+</head><body class="embed-body"><main class="wrap"><div class="card calc"><div class="row">
+<div><label for="sit">Situation</label><select id="sit"><option value="1">Célibataire, divorcé(e) ou veuf(ve)</option><option value="2">Marié(e) ou pacsé(e)</option></select></div>
+<div><label for="enf">Enfants à charge</label><input id="enf" type="number" value="0" min="0" max="10" data-range="0,6,1" data-suffix="enf."></div></div>
+<div class="row"><div><label for="s1">Salaires nets imposables 2025, déclarant 1 (€ / an)</label><input id="s1" type="number" inputmode="decimal" value="30000" data-range="0,150000,500" data-suffix="€"></div>
+<div id="w2"><label for="s2">Salaires nets imposables 2025, déclarant 2 (€ / an)</label><input id="s2" type="number" inputmode="decimal" value="0" data-range="0,150000,500" data-suffix="€"></div></div>
+<div class="row"><div><label for="au">Autres revenus imposables, après abattements (€ / an)</label><input id="au" type="number" value="0" data-suffix="€"></div>
+<div id="wiso"><label for="iso">Vous vivez seul(e) avec vos enfants (case T)</label><select id="iso"><option value="0">Non</option><option value="1">Oui, parent isolé</option></select></div></div>
+<div class="result" aria-live="polite"><div>Impôt sur le revenu 2026</div><div class="big" id="ir">–</div>
+<div class="bar" id="bar"></div>
+<div class="kv"><span>Revenu net imposable</span><b id="rni">–</b></div>
+<div class="kv"><span>Nombre de parts</span><b id="np">–</b></div>
+<div class="kv"><span>Impôt brut (après plafonnement)</span><b id="ib">–</b></div>
+<div class="kv"><span>Décote</span><b id="dc">–</b></div>
+<div class="kv"><span>Taux moyen d'imposition</span><b id="tm">–</b></div>
+<div class="kv"><span>Taux marginal (tranche)</span><b id="tmi">–</b></div>
+<p class="note" id="msg"></p></div></div><p class="embed-by">Simulateur <a href="impot-sur-le-revenu.html">SimulMalin</a> · résultats indicatifs</p></main>
+<script>const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).replace(/\u202f/g,'\u00a0');const eur2=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}).replace(/\u202f/g,'\u00a0');</script>
+<script src="ui.js"></script>
+<script>
+const $=id=>document.getElementById(id);const TR=[[11600,0],[29579,.11],[84577,.30],[181917,.41],[Infinity,.45]];
+function bar_(r,p){const q=r/p;let t=0,lo=0;for(const[hi,tx]of TR){if(q>lo)t+=(Math.min(q,hi)-lo)*tx;if(q<=hi)break;lo=hi}return t*p}
+function abat(s){return s>0?Math.min(s,Math.max(509,Math.min(14555,.1*s))):0}
+function impot(s1,s2,au,cpl,enf,iso){const r=Math.max(0,s1-abat(s1)+(cpl?s2-abat(s2):0)+au),base=cpl?2:1;
+let p=base+.5*Math.min(enf,2)+Math.max(enf-2,0);const pi=iso&&!cpl&&enf>0;if(pi)p+=.5;const h=Math.round((p-base)*2);
+const plaf=pi?4262+Math.max(h-2,0)*1807:h*1807,sans=bar_(r,p),brut=Math.max(sans,bar_(r,base)-plaf);
+const[seuil,dm]=cpl?[3277,1483]:[1982,897],dec=brut<seuil?Math.max(0,dm-.4525*brut):0;let net=Math.max(0,brut-dec);const nonrec=net>0&&net<61;if(nonrec)net=0;
+let tmi=0;for(const[hi,tx]of TR){tmi=tx;if(r/p<=hi)break}
+return{r,p,brut,dec:Math.min(dec,brut),net:Math.round(net),plafonne:brut>sans+0.5,tmi,nonrec}}
+function calc(){const cpl=$('sit').value==='2',enf=Math.max(0,Math.round(+$('enf').value||0));$('w2').style.display=cpl?'':'none';$('wiso').style.display=(!cpl&&enf>0)?'':'none';
+const x=impot(+$('s1').value||0,+$('s2').value||0,+$('au').value||0,cpl,enf,$('iso').value==='1');
+$('ir').textContent=eur(x.net);$('rni').textContent=eur(x.r);$('np').textContent=x.p.toLocaleString('fr-FR');$('ib').textContent=eur(x.brut);$('dc').textContent=x.dec>0?'− '+eur(x.dec):'aucune';
+$('tm').textContent=(x.r?x.net/x.r*100:0).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %';$('tmi').textContent=Math.round(x.tmi*100)+' %';
+bar('bar',[{l:'Revenu après impôt',v:x.r-x.net,c:'var(--accent)'},{l:'Impôt',v:x.net,c:'#c9a227'}]);
+$('msg').textContent=x.nonrec?"Impôt inférieur à 61 € : il n'est pas mis en recouvrement.":(x.plafonne?"Le plafonnement du quotient familial s'applique : l'avantage lié à vos parts supplémentaires est limité.":'')}
+['sit','enf','s1','s2','au','iso'].forEach(i=>$(i).oninput=calc);calc();
+</script>
+<script>(function(){function h(){parent.postMessage({simulmalin:1,h:document.documentElement.scrollHeight},'*')}addEventListener('load',h);addEventListener('input',function(){setTimeout(h,50)});addEventListener('change',h)})()</script></body></html>

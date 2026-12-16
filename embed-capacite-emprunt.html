@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Capacité d'emprunt – SimulMalin</title><link rel="canonical" href="https://simulmalin.fr/capacite-emprunt.html"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><base target="_blank">
+</head><body class="embed-body"><main class="wrap"><div class="card calc"><div class="row">
+<div><label for="rev">Revenus nets mensuels du foyer (€)</label><input id="rev" type="number" value="4000" data-range="1000,15000,100" data-suffix="€"></div>
+<div><label for="chg">Crédits en cours (€ / mois)</label><input id="chg" type="number" value="0" data-suffix="€"></div></div>
+<div class="row"><div><label for="duree">Durée (années)</label><input id="duree" type="number" value="25" min="5" max="27" data-range="5,27,1" data-suffix="ans"></div>
+<div><label for="taux">Taux nominal (%)</label><input id="taux" type="number" step="0.01" value="3.70" data-range="1,7,0.05" data-suffix="%"></div>
+<div><label for="ass">Assurance (% par an)</label><input id="ass" type="number" step="0.01" value="0.30" data-range="0,1,0.01" data-suffix="%"></div></div>
+<div class="result" aria-live="polite"><div>Vous pouvez emprunter environ</div><div class="big" id="cap">–</div>
+<div class="bar" id="bar"></div><div class="kv"><span>Mensualité maximale (assurance incluse)</span><b id="mm">–</b></div>
+<div class="kv"><span>Reste à vivre après mensualités</span><b id="rav">–</b></div>
+<div class="kv"><span>Budget total avec 10 % d'apport</span><b id="bud">–</b></div></div></div><p class="embed-by">Simulateur <a href="capacite-emprunt.html">SimulMalin</a> · résultats indicatifs</p></main>
+<script>const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).replace(/\u202f/g,'\u00a0');const eur2=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}).replace(/\u202f/g,'\u00a0');</script>
+<script src="ui.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+function calc(){const R=+$('rev').value,ch=+$('chg').value,n=Math.round(+$('duree').value*12),r=+$('taux').value/100/12,a=+$('ass').value/100/12;
+ const mm=Math.max(0,R*0.35-ch);if(!n){return}const f=r?(r/(1-Math.pow(1+r,-n))):1/n,C=mm/(f+a);
+ $('cap').textContent=eur(Math.round(C/1000)*1000);$('mm').textContent=eur2(mm);$('rav').textContent=eur(R-mm-ch)+' / mois';bar('bar',[{l:'Crédit immobilier',v:mm,c:'var(--accent)'},{l:'Autres crédits',v:ch,c:'#c9a227'},{l:'Reste à vivre',v:R-mm-ch,c:'#b9b3a5'}]);$('bud').textContent=eur(Math.round(C/0.9/1000)*1000)}
+['rev','chg','duree','taux','ass'].forEach(i=>$(i).oninput=calc);calc();
+</script>
+<script>(function(){function h(){parent.postMessage({simulmalin:1,h:document.documentElement.scrollHeight},'*')}addEventListener('load',h);addEventListener('input',function(){setTimeout(h,50)});addEventListener('change',h)})()</script></body></html>
