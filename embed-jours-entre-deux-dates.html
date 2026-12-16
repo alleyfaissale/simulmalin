@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Jours entre deux dates – SimulMalin</title><link rel="canonical" href="https://simulmalin.fr/jours-entre-deux-dates.html"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><base target="_blank">
+</head><body class="embed-body"><main class="wrap"><div class="card calc"><div class="row"><div><label for="d1">Date de début</label><input id="d1" type="date"></div><div><label for="d2">Date de fin</label><input id="d2" type="date"></div></div>
+<div class="result" aria-live="polite"><div>Écart</div><div class="big" id="j">–</div>
+<div class="bar" id="bar"></div><div class="kv"><span>En semaines</span><b id="s">–</b></div><div class="kv"><span>Jours ouvrés (lundi au vendredi)</span><b id="o">–</b></div></div></div><div class="card"><h2 style="margin-top:0">Ajouter ou retirer des jours</h2><div class="row"><div><label for="b">Date</label><input id="b" type="date"></div><div><label for="n">Nombre de jours (négatif pour retirer)</label><input id="n" type="number" value="90" data-suffix="jours"></div></div>
+<div class="result"><div class="big" id="res">–</div></div></div><p class="embed-by">Simulateur <a href="jours-entre-deux-dates.html">SimulMalin</a> · résultats indicatifs</p></main>
+<script>const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).replace(/\u202f/g,'\u00a0');const eur2=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}).replace(/\u202f/g,'\u00a0');</script>
+<script src="ui.js"></script>
+<script>
+const $=id=>document.getElementById(id),D=864e5,iso=d=>d.toISOString().slice(0,10);const t=new Date();$('d1').value=iso(t);$('d2').value=iso(new Date(t.getFullYear(),11,31,12));$('b').value=iso(t);
+function calc(){const a=new Date($('d1').value+'T12:00'),b=new Date($('d2').value+'T12:00');if(!isNaN(a)&&!isNaN(b)){const n=Math.round((b-a)/D);
+$('j').textContent=n.toLocaleString('fr-FR')+' jours';$('s').textContent=(n/7).toLocaleString('fr-FR',{maximumFractionDigits:1});
+let o=0,s=Math.sign(n);for(let i=0;i<Math.abs(n);i++){const d=new Date(+a+s*(i+(s>0?1:0))*D).getDay();if(d%6)o++}$('o').textContent=o;bar('bar',[{l:'Jours ouvrés',v:o,c:'var(--accent)'},{l:'Week-ends',v:Math.abs(n)-o,c:'#b9b3a5'}])}
+const c=new Date($('b').value+'T12:00');if(!isNaN(c)){const r=new Date(+c+ +$('n').value*D);$('res').textContent=r.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}}
+document.querySelectorAll('input').forEach(i=>i.oninput=calc);calc();
+</script>
+<script>(function(){function h(){parent.postMessage({simulmalin:1,h:document.documentElement.scrollHeight},'*')}addEventListener('load',h);addEventListener('input',function(){setTimeout(h,50)});addEventListener('change',h)})()</script></body></html>

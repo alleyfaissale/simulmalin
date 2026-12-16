@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Calcul de TVA – SimulMalin</title><link rel="canonical" href="https://simulmalin.fr/calcul-tva.html"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><base target="_blank">
+</head><body class="embed-body"><main class="wrap"><div class="card calc"><label for="t">Taux de TVA</label><select id="t"><option value="20">20 % (taux normal)</option><option value="10">10 % (taux intermédiaire)</option><option value="5.5">5,5 % (taux réduit)</option><option value="2.1">2,1 % (taux particulier)</option></select>
+<div class="row"><div><label for="ht">Montant HT (€)</label><input id="ht" type="number" value="100" data-range="0,5000,10" data-suffix="€"></div><div><label for="ttc">Montant TTC (€)</label><input id="ttc" type="number" data-suffix="€"></div></div>
+<div class="result" aria-live="polite"><div>Montant de la TVA</div><div class="big" id="tva">–</div><div class="bar" id="bar"></div><div class="kv"><span>Prix HT</span><b id="rht">–</b></div><div class="kv"><span>Prix TTC</span><b id="rttc">–</b></div></div></div><p class="embed-by">Simulateur <a href="calcul-tva.html">SimulMalin</a> · résultats indicatifs</p></main>
+<script>const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).replace(/\u202f/g,'\u00a0');const eur2=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}).replace(/\u202f/g,'\u00a0');</script>
+<script src="ui.js"></script>
+<script>
+const $=id=>document.getElementById(id);let src='ht';
+function calc(){const t=+$('t').value/100;if(src==='ht'){$('ttc').value=$('ht').value?(+$('ht').value*(1+t)).toFixed(2):''}else{$('ht').value=$('ttc').value?(+$('ttc').value/(1+t)).toFixed(2):''}
+const h=+$('ht').value,c=+$('ttc').value;$('tva').textContent=eur2(c-h);$('rht').textContent=eur2(h);$('rttc').textContent=eur2(c);bar('bar',[{l:'Prix HT',v:h,c:'var(--accent)'},{l:'TVA',v:c-h,c:'#c9a227'}])}
+$('ht').oninput=()=>{src='ht';calc()};$('ttc').oninput=()=>{src='ttc';calc()};$('t').oninput=calc;calc();
+</script>
+<script>(function(){function h(){parent.postMessage({simulmalin:1,h:document.documentElement.scrollHeight},'*')}addEventListener('load',h);addEventListener('input',function(){setTimeout(h,50)});addEventListener('change',h)})()</script></body></html>

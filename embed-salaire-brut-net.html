@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Salaire brut → net – SimulMalin</title><link rel="canonical" href="https://simulmalin.fr/salaire-brut-net.html"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><base target="_blank">
+</head><body class="embed-body"><main class="wrap"><div class="card calc">
+<div class="row"><div><label for="statut">Statut</label><select id="statut">
+<option value="nc">Salarié non-cadre (privé)</option><option value="c">Salarié cadre (privé)</option>
+<option value="fp">Fonctionnaire titulaire</option></select></div>
+<div><label for="periode">Période</label><select id="periode"><option value="1">Mensuel</option><option value="12">Annuel</option><option value="h">Horaire (35 h)</option></select></div></div>
+<div class="row"><div><label for="brut">Salaire brut (€)</label><input id="brut" type="number" inputmode="decimal" value="2500" data-range="1000,10000,50" data-suffix="€"></div>
+<div><label for="net">Salaire net avant impôt (€)</label><input id="net" type="number" inputmode="decimal" data-suffix="€"></div></div>
+<div class="row"><div><label for="mut">Mutuelle et prévoyance, part salariale (€ / mois)</label><input id="mut" type="number" step="1" value="0" data-suffix="€"></div>
+<div><label for="pas">Taux de prélèvement à la source (%)</label><input id="pas" type="number" step="0.1" value="0" data-suffix="%"></div></div>
+<div class="result" aria-live="polite"><div>Net après impôt</div><div class="big" id="apres">–</div>
+<div class="bar" id="bar"></div><div class="kv"><span>Net mensuel avant impôt</span><b id="nm">–</b></div>
+<div class="kv"><span>Net annuel avant impôt</span><b id="na">–</b></div>
+<div class="kv"><span>Cotisations salariales</span><b id="cot">–</b></div></div>
+</div><p class="embed-by">Simulateur <a href="salaire-brut-net.html">SimulMalin</a> · résultats indicatifs</p></main>
+<script>const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).replace(/\u202f/g,'\u00a0');const eur2=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}).replace(/\u202f/g,'\u00a0');</script>
+<script src="ui.js"></script>
+<script>
+const $=id=>document.getElementById(id);let src='brut';
+const P=4005;function cotis(b,st){const csg=0.097*(0.9825*Math.min(b,4*P)+Math.max(b-4*P,0));
+if(st==='fp'){const ti=0.8*b;return 0.111*ti+0.05*Math.min(b-ti,0.2*ti)+csg}
+const t1=Math.min(b,P),t2=Math.min(Math.max(b-P,0),7*P);let c=0.069*t1+0.004*b+0.0401*t1+0.0972*t2+csg;
+if(b>P)c+=0.0014*(t1+t2);if(st==='c')c+=0.00024*Math.min(b,4*P);return c}
+function per(){const p=$('periode').value;return p==='h'?151.67:(+p===12?1/12:1)}
+function brutDe(n,st){let lo=0,hi=n*2+100;for(let i=0;i<60;i++){const m=(lo+hi)/2;(m-cotis(m,st)<n)?lo=m:hi=m}return (lo+hi)/2}
+function calc(){const st=$('statut').value,f=per(),mut=+$('mut').value||0;
+ if(src==='brut'){const b=+$('brut').value*f;$('net').value=$('brut').value?((b-cotis(b,st)-mut)/f).toFixed(2):''}
+ else{const n=+$('net').value*f;$('brut').value=$('net').value?(brutDe(n+mut,st)/f).toFixed(2):''}
+ const bm=+$('brut').value*f,nm=bm-cotis(bm,st)-mut,pas=+$('pas').value/100;
+ $('nm').textContent=eur2(nm);bar('bar',[{l:'Net versé',v:nm*(1-pas),c:'var(--accent)'},{l:'Impôt à la source',v:nm*pas,c:'#c9a227'},{l:'Cotisations',v:cotis(bm,st),c:'#b9b3a5'},{l:'Mutuelle',v:mut,c:'#8c8577'}]);$('na').textContent=eur(nm*12);$('cot').textContent=eur2(bm-nm)+' / mois';$('apres').textContent=eur2(nm*(1-pas))+' / mois'}
+$('brut').oninput=()=>{src='brut';calc()};$('net').oninput=()=>{src='net';calc()};['statut','periode','pas','mut'].forEach(i=>$(i).oninput=calc);calc();
+</script>
+<script>(function(){function h(){parent.postMessage({simulmalin:1,h:document.documentElement.scrollHeight},'*')}addEventListener('load',h);addEventListener('input',function(){setTimeout(h,50)});addEventListener('change',h)})()</script></body></html>

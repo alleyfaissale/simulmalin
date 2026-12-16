@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Frais de notaire – SimulMalin</title><link rel="canonical" href="https://simulmalin.fr/frais-de-notaire.html"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><base target="_blank">
+</head><body class="embed-body"><main class="wrap"><div class="card calc"><div class="row">
+<div><label for="prix">Prix d'achat du bien (€)</label><input id="prix" type="number" value="250000" data-range="50000,1000000,5000" data-suffix="€"></div>
+<div><label for="type">Type de bien</label><select id="type"><option value="ancien">Ancien</option><option value="neuf">Neuf (VEFA)</option></select></div></div>
+<div class="row"><div><label for="dmto">Taux du département (ancien)</label><select id="dmto">
+<option value="0.0631850">Taux relevé (5 %) – 88 départements en 2026</option><option value="0.0580665">Taux de 4,5 % – autres départements et primo-accédants</option><option value="0.0509006">Taux de 3,8 % – Indre</option></select></div>
+<div><label for="mob">Mobilier inclus (€, déductible)</label><input id="mob" type="number" value="0" data-suffix="€"></div></div>
+<div class="result" aria-live="polite"><div>Frais de notaire estimés</div><div class="big" id="tot">–</div>
+<div class="bar" id="bar"></div><div class="kv"><span>Droits de mutation (taxes)</span><b id="d">–</b></div>
+<div class="kv"><span>Émoluments du notaire (TTC)</span><b id="e">–</b></div>
+<div class="kv"><span>Contribution de sécurité immobilière</span><b id="c">–</b></div>
+<div class="kv"><span>Formalités et débours (estimation)</span><b id="f">–</b></div>
+<div class="kv"><span>Part du prix</span><b id="pct">–</b></div></div></div><p class="embed-by">Simulateur <a href="frais-de-notaire.html">SimulMalin</a> · résultats indicatifs</p></main>
+<script>const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).replace(/\u202f/g,'\u00a0');const eur2=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}).replace(/\u202f/g,'\u00a0');</script>
+<script src="ui.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+function emol(p){const t=[[6500,.0387],[17000,.01596],[60000,.01064],[Infinity,.00799]];let r=0,prev=0;for(const[l,x]of t){if(p>prev)r+=(Math.min(p,l)-prev)*x;prev=l}return r*1.2}
+function calc(){const prix=Math.max(0,+$('prix').value-+$('mob').value),neuf=$('type').value==='neuf';$('dmto').disabled=neuf;
+ const d=prix*(neuf?0.00715:+$('dmto').value),e=emol(prix),c=Math.max(15,prix*0.001),f=1200,t=d+e+c+f;
+ $('d').textContent=eur(d);$('e').textContent=eur(e);$('c').textContent=eur(c);$('f').textContent=eur(f);$('tot').textContent=eur(t);bar('bar',[{l:'Taxes',v:d,c:'#b9b3a5'},{l:'Notaire',v:e,c:'var(--accent)'},{l:'Débours',v:f,c:'#c9a227'},{l:'Sécurité immo.',v:c,c:'#8c8577'}]);
+ $('pct').textContent=(+$('prix').value?(t/+$('prix').value*100).toFixed(2).replace('.',','):0)+' %'}
+['prix','type','dmto','mob'].forEach(i=>$(i).oninput=calc);calc();
+</script>
+<script>(function(){function h(){parent.postMessage({simulmalin:1,h:document.documentElement.scrollHeight},'*')}addEventListener('load',h);addEventListener('input',function(){setTimeout(h,50)});addEventListener('change',h)})()</script></body></html>

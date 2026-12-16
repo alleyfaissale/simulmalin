@@ -11,6 +11,48 @@ import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guides import guides as _guides
 # Titres et liens des guides (sans les chiffres), utilisés dans les menus et les pages outils
 GUIDES_META = [(g["slug"], g["title"], g["desc"], g["tool"]) for g in _guides(lambda *a, **k: "", lambda *a: 1, lambda *a: 1, lambda *a, **k: (0, 1, 1), lambda *a: (0, 0, 0, 0, 1), 4005, 1)]
+# ---------- SIMULATEURS À INTÉGRER (iframe) ----------
+# Chaque calculateur a une version légère embed-<slug>.html (noindex) que d'autres sites peuvent intégrer.
+# Le code proposé place le lien vers SimulMalin HORS de l'iframe, pour qu'il compte comme un vrai lien.
+EMBED = ["salaire-brut-net","impot-sur-le-revenu","indemnite-licenciement","frais-de-notaire","credit-immobilier","capacite-emprunt","calcul-tva","calcul-pourcentage","jours-entre-deux-dates","jours-ouvres"]
+def cards(body):
+    out=[];i=0
+    while True:
+        i=body.find('<div class="card',i)
+        if i<0: return out
+        j=i;depth=0
+        while True:
+            o=body.find('<div',j);c=body.find('</div>',j)
+            if o!=-1 and o<c: depth+=1;j=o+4
+            else:
+                depth-=1;j=c+6
+                if depth==0: break
+        out.append(body[i:j]);i=j
+EMBED_H = {"salaire-brut-net":740,"impot-sur-le-revenu":920,"indemnite-licenciement":540,"frais-de-notaire":740,"credit-immobilier":1240,"capacite-emprunt":780,"calcul-tva":590,"calcul-pourcentage":1360,"jours-entre-deux-dates":790,"jours-ouvres":1020}  # hauteur mesurée à 760 px de large
+def embed_code(slug, name):
+    return (f'<iframe src="{DOMAIN}/embed-{slug}.html" title="{name} – SimulMalin" width="100%" height="{EMBED_H.get(slug,760)}" loading="lazy" style="border:0;max-width:760px;display:block"></iframe>\n'
+            f'<p style="font-size:13px;margin:4px 0 0">Simulateur gratuit proposé par <a href="{DOMAIN}/{slug}.html">SimulMalin : {name.lower()}</a></p>')
+def embed_box(slug, name):
+    code=embed_code(slug,name).replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
+    return (f'<h2>Intégrer ce simulateur sur votre site</h2><p>Vous avez un blog, un site d\'agence ou un intranet ? Copiez ce code pour afficher gratuitement le simulateur « {name} » sur votre page. '
+            f'Il reste à jour automatiquement, sans publicité dans le cadre. Voir tous les <a href="integrer-simulateurs.html">simulateurs à intégrer</a>.</p>'
+            f'<textarea class="embed" readonly rows="4" aria-label="Code à copier pour intégrer le simulateur" onclick="this.select()">{code}</textarea>')
+def write_embed(slug, name, body, script):
+    cs=cards(body)
+    if 'id="tab"' in body:  # tableau d'amortissement du crédit, hors de la carte principale
+        i=body.find("<h2>Tableau d'amortissement");j=body.find("</table></div>",i)+len("</table></div>")
+        cs.append('<div class="card">'+body[i:j].replace("<h2>","<h2 style=\"margin-top:0\">",1).replace('<div class="tablewrap">','<div class="tablewrap" style="max-height:300px;overflow:auto">',1)+'</div>')
+    html=f"""<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>{name} – SimulMalin</title><link rel="canonical" href="{DOMAIN}/{slug}.html"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><base target="_blank">
+</head><body class="embed-body"><main class="wrap">{"".join(cs)}<p class="embed-by">Simulateur <a href="{slug}.html">SimulMalin</a> · résultats indicatifs</p></main>
+<script>const eur=n=>n.toLocaleString('fr-FR',{{style:'currency',currency:'EUR',maximumFractionDigits:0}}).replace(/\\u202f/g,'\\u00a0');const eur2=n=>n.toLocaleString('fr-FR',{{style:'currency',currency:'EUR'}}).replace(/\\u202f/g,'\\u00a0');</script>
+<script src="ui.js"></script>
+{script}
+<script>(function(){{function h(){{parent.postMessage({{simulmalin:1,h:document.documentElement.scrollHeight}},'*')}}addEventListener('load',h);addEventListener('input',function(){{setTimeout(h,50)}});addEventListener('change',h)}})()</script></body></html>"""
+    open(os.path.join(ROOT, f"embed-{slug}.html"), "w", encoding="utf-8").write(html)
+
+UPD = {"calendrier-2027":"décembre 2026"}
 PAGES = []
 def page(slug, title, desc, body, faq=None, script=""):
     if slug not in ("index","mentions-legales","confidentialite","contact","a-propos"):
@@ -24,8 +66,9 @@ def page(slug, title, desc, body, faq=None, script=""):
     if faq:
         faq_html = "<h2>Questions fréquentes</h2>" + "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q,a in faq)
     tool = slug in ICONS
-    crumb = f'<nav class="crumb"><a href="index.html">Accueil</a> › <span>{title.split(":")[0].split("–")[0].strip()}</span> <em class="upd">Mis à jour : novembre 2026</em></nav>' if tool else ""
-    rel = ((f'<p class="sources">Sources : {SOURCES[slug]}. Barèmes vérifiés en novembre 2026.</p>' if slug in SOURCES else "") + related(slug)) if tool else ""
+    crumb = f'<nav class="crumb"><a href="index.html">Accueil</a> › <span>{title.split(":")[0].split("–")[0].strip()}</span> <em class="upd">Mis à jour : {UPD.get(slug,"novembre 2026")}</em></nav>' if tool else ""
+    tname = next((t[2] for _,l in TOOLS for t in l if t[0]==slug), "") if tool else ""
+    rel = (embed_box(slug, tname) if slug in EMBED else "") + ((f'<p class="sources">Sources : {SOURCES[slug]}. Barèmes vérifiés en novembre 2026.</p>' if slug in SOURCES else "") + related(slug)) if tool else ""
     if slug in ("salaire-brut-net","frais-de-notaire","credit-immobilier","capacite-emprunt","indemnite-licenciement","calcul-tva","jours-entre-deux-dates","impot-sur-le-revenu","jours-ouvres"):
         body = body.replace('<div class="card">', '<div class="card calc">', 1)
     url = f"{DOMAIN}/{'' if slug=='index' else slug+'.html'}"
@@ -40,12 +83,13 @@ def page(slug, title, desc, body, faq=None, script=""):
 <form class="search" role="search" onsubmit="return false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Rechercher un calcul…" aria-label="Rechercher un calcul" autocomplete="off"><div id="sr" role="listbox"></div></form>
 <nav><a href="salaire-brut-net.html">Salaire</a><a href="frais-de-notaire.html">Notaire</a><a href="credit-immobilier.html">Crédit</a><a href="guides.html">Guides</a><a href="index.html#outils">Tous les outils</a></nav></div></header>
 <main class="wrap">{crumb}{body}{faq_html}{rel}{AD if slug not in ('mentions-legales','confidentialite','a-propos','contact') else ''}</main>
-<footer><div class="wrap"><div class="fcols">{FOOT}<div><h3>SimulMalin</h3><a href="guides.html">Guides pratiques</a><a href="a-propos.html">À propos</a><a href="contact.html">Contact</a><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Confidentialité et cookies</a></div></div>
+<footer><div class="wrap"><div class="fcols">{FOOT}<div><h3>SimulMalin</h3><a href="guides.html">Guides pratiques</a><a href="integrer-simulateurs.html">Simulateurs à intégrer</a><a href="a-propos.html">À propos</a><a href="contact.html">Contact</a><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Confidentialité et cookies</a></div></div>
 <p class="fine">© 2026 {SITE}. Les résultats sont des estimations indicatives et ne remplacent pas l'avis d'un professionnel. Barèmes vérifiés en novembre 2026.</p></div></footer>
 <script>const eur=n=>n.toLocaleString('fr-FR',{{style:'currency',currency:'EUR',maximumFractionDigits:0}}).replace(/\u202f/g,'\u00a0');const eur2=n=>n.toLocaleString('fr-FR',{{style:'currency',currency:'EUR'}}).replace(/\u202f/g,'\u00a0');</script>
 <script src="search.js" defer></script><script src="ui.js"></script>
 {script}</body></html>"""
     open(os.path.join(ROOT, slug + ".html"), "w", encoding="utf-8").write(html)
+    if slug in EMBED: write_embed(slug, tname, body, script)
     return url
 
 TOOLS = [
@@ -61,7 +105,8 @@ TOOLS = [
   ("calcul-tva","🧾","Calcul de TVA","Passez du HT au TTC et inversement.","#f3e8fd"),
   ("calcul-pourcentage","📊","Pourcentages","Remise, augmentation, taux d'évolution.","#e0f7fa"),
   ("jours-entre-deux-dates","📅","Jours entre deux dates","Jours calendaires et jours ouvrés.","#fce8f3"),
-  ("jours-ouvres","🗓️","Jours ouvrés et fériés","Jours ouvrés et ouvrables, jours fériés déduits.","#fff3e0")]),
+  ("jours-ouvres","🗓️","Jours ouvrés et fériés","Jours ouvrés et ouvrables, jours fériés déduits.","#fff3e0"),
+  ("calendrier-2027","🗓️","Calendrier 2027","Fériés, vacances scolaires, semaines, à imprimer.","#ede7f6")]),
 ]
 ICONS = {
  "salaire-brut-net":('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',"#1f6feb","#e8f0fe"),
@@ -73,6 +118,7 @@ ICONS = {
  "calcul-tva":('<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',"#8430ce","#f3e8fd"),
  "calcul-pourcentage":('<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',"#007b83","#e0f7fa"),
  "jours-entre-deux-dates":('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',"#c5221f","#fce8f3"),
+ "calendrier-2027":('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17.5h2M11 17.5h2"/>',"#5e35b1","#ede7f6"),
  "jours-ouvres":('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15.5l2.5 2.5 5-5"/>',"#e65100","#fff3e0"),
 }
 def icon(slug):
@@ -93,6 +139,7 @@ SOURCES = {
  "capacite-emprunt":'<a href="https://www.banque-france.fr" rel="nofollow">Banque de France</a> et recommandations du HCSF',
  "calcul-tva":'<a href="https://www.impots.gouv.fr" rel="nofollow">impots.gouv.fr</a>',
  "jours-ouvres":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2405" rel="nofollow">service-public.gouv.fr</a> et <a href="https://www.legifrance.gouv.fr/codes/id/LEGISCTA000033008129/" rel="nofollow">Code du travail, art. L3133-1</a>',
+ "calendrier-2027":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2405" rel="nofollow">service-public.gouv.fr</a> (jours fériés), <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F31952" rel="nofollow">service-public.gouv.fr</a> (vacances scolaires 2026-2027) et <a href="https://www.legifrance.gouv.fr/codes/id/LEGISCTA000033008129/" rel="nofollow">Code du travail, art. L3133-1</a>',
  "impot-sur-le-revenu":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1419" rel="nofollow">service-public.gouv.fr</a> (loi de finances pour 2026) et <a href="https://www.impots.gouv.fr" rel="nofollow">impots.gouv.fr</a>',
 }
 
@@ -691,6 +738,72 @@ function calc(){const R=+$('rev').value,ch=+$('chg').value,n=Math.round(+$('dure
 ['rev','chg','duree','taux','ass'].forEach(i=>$(i).oninput=calc);calc();
 </script>"""))
 
+
+# ---------- CALENDRIER 2027 ----------
+# Vacances scolaires 2026-2027 (métropole) : service-public F31952 (page vérifiée le 02/09/2026), relu le 16/12/2026.
+# Jours de vacances = du samedi de fin des cours au dimanche précédant la reprise.
+_d=_dt.date
+VAC = {"A":[(_d(2026,12,19),_d(2027,1,3),"Noël"),(_d(2027,2,13),_d(2027,2,28),"Hiver"),(_d(2027,4,10),_d(2027,4,25),"Printemps"),(_d(2027,7,3),_d(2027,8,31),"Été")],
+       "B":[(_d(2026,12,19),_d(2027,1,3),"Noël"),(_d(2027,2,20),_d(2027,3,7),"Hiver"),(_d(2027,4,17),_d(2027,5,2),"Printemps"),(_d(2027,7,3),_d(2027,8,31),"Été")],
+       "C":[(_d(2026,12,19),_d(2027,1,3),"Noël"),(_d(2027,2,6),_d(2027,2,21),"Hiver"),(_d(2027,4,3),_d(2027,4,18),"Printemps"),(_d(2027,7,3),_d(2027,8,31),"Été")]}
+def en_vac(d,z): return any(a<=d<=b for a,b,_ in VAC[z])
+F27=dict(feries(2027))
+def mois_html(y,m):
+    d=_d(y,m,1);rows=[];cur=[];wk=None
+    pad=d.weekday();cur=['<td></td>']*pad;wk=d.isocalendar()[1]
+    while d.month==m:
+        cls=[];tit=[]
+        if d.weekday()>=5: cls.append("we")
+        if d in F27: cls.append("fe");tit.append(F27[d])
+        z="".join(f'<i class="z{x}"></i>' for x in "ABC" if en_vac(d,x))
+        if z: tit.append("Vacances zone "+", ".join(x for x in "ABC" if en_vac(d,x)))
+        cur.append(f'<td class="{" ".join(cls)}"{(" title=\""+" · ".join(tit)+"\"") if tit else ""}>{d.day}{("<span>"+z+"</span>") if z else ""}</td>')
+        if d.weekday()==6:
+            rows.append(f'<tr><th class="wk">{wk}</th>{"".join(cur)}</tr>');cur=[];wk=(d+_dt.timedelta(1)).isocalendar()[1]
+        d+=_dt.timedelta(1)
+    if cur: rows.append(f'<tr><th class="wk">{wk}</th>{"".join(cur+["<td></td>"]*(7-len(cur)))}</tr>')
+    o,ob=compte(y,m)
+    return (f'<div class="mois"><h3>{MOIS[m-1].capitalize()} {y}</h3><table class="cal"><thead><tr><th class="wk">S.</th><th>L</th><th>M</th><th>M</th><th>J</th><th>V</th><th>S</th><th>D</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table><p class="mo">{o} jours ouvrés · {ob} ouvrables</p></div>')
+def ponts(y):
+    out=[]
+    for d,n in feries(y):
+        if d.weekday()==1: out.append((d,n,d-_dt.timedelta(1)))
+        if d.weekday()==3: out.append((d,n,d+_dt.timedelta(1)))
+    return out
+PONTS="".join(f"<li><b>{n}</b>, {dfr(d)} : pont possible le {dfr(p)}</li>" for d,n,p in ponts(2027))
+WE27=[n for d,n in feries(2027) if d.weekday()>=5]
+vrow=lambda nom:"".join(f"<td>{dfr(a).replace(' 2026','').replace(' 2027','') if nom!='Été' else 'à partir du '+dfr(a).replace(' 2027','')}{'' if nom=='Été' else ' → '+dfr(b+_dt.timedelta(1)).replace(' 2027','')}</td>" for z in "ABC" for a,b,n in VAC[z] if n==nom)
+urls.append(page("calendrier-2027", "Calendrier 2027 à imprimer : jours fériés, vacances scolaires et semaines",
+ "Calendrier 2027 gratuit à imprimer (PDF) avec les 11 jours fériés, les vacances scolaires des zones A, B et C, les numéros de semaine, les ponts et les jours ouvrés.",
+ f"""<h1>Calendrier 2027 avec jours fériés et vacances scolaires</h1>
+<p class="lead">Les 12 mois de 2027 sur une page, avec les jours fériés, les vacances scolaires des zones A, B et C, les numéros de semaine et le nombre de jours ouvrés de chaque mois. Gratuit, à imprimer ou à télécharger en PDF.</p>
+<p class="actions"><a class="btn" href="calendrier-2027.pdf" download>Télécharger le PDF (A4)</a> <button class="btn ghost" type="button" onclick="print()">Imprimer</button></p>
+<div class="card calgrid">{"".join(mois_html(2027,m) for m in range(1,13))}
+<p class="legend"><span class="lg fe">1</span> Jour férié <span class="lg we">1</span> Week-end <i class="zA"></i> Zone A <i class="zB"></i> Zone B <i class="zC"></i> Zone C · S. = numéro de semaine</p><p class="printonly">Calendrier gratuit, mis à jour sur simulmalin.fr/calendrier-2027</p></div>
+""" + AD + f"""
+<h2>Les 11 jours fériés de 2027</h2>
+{liste_feries(2027)}
+<p>En 2027, {len(WE27)} jours fériés tombent un samedi ou un dimanche ({", ".join(WE27)}). Le 1er mai est le seul jour férié obligatoirement chômé et payé. En Alsace-Moselle, le Vendredi saint ({dfr(paques(2027)-_dt.timedelta(2))}) et la Saint-Étienne (26 décembre) s'ajoutent.</p>
+<h2>Les ponts de 2027</h2>
+<ul>{PONTS}</ul>
+<p>Le lundi de Pâques et le lundi de Pentecôte tombent toujours un lundi : ils donnent naturellement un week-end de trois jours. Le vendredi 7 mai 2027, lendemain de l'Ascension, il n'y a pas classe dans les écoles.</p>
+<h2>Vacances scolaires 2026-2027</h2>
+<div class="tablewrap"><table><thead><tr><th>Vacances</th><th>Zone A</th><th>Zone B</th><th>Zone C</th></tr></thead><tbody>
+<tr><td>Noël</td>{vrow("Noël")}</tr><tr><td>Hiver</td>{vrow("Hiver")}</tr><tr><td>Printemps</td>{vrow("Printemps")}</tr><tr><td>Été</td>{vrow("Été")}</tr></tbody></table></div>
+<p class="note">Première date : début des vacances (après les cours du samedi, ou du vendredi pour les élèves qui n'ont pas cours le samedi). Seconde date : jour de reprise des cours. Zone A : académies de Besançon, Bordeaux, Clermont-Ferrand, Dijon, Grenoble, Limoges, Lyon, Poitiers. Zone B : Aix-Marseille, Amiens, Lille, Nancy-Metz, Nantes, Nice, Normandie, Orléans-Tours, Reims, Rennes, Strasbourg. Zone C : Créteil, Montpellier, Paris, Toulouse, Versailles. Les vacances de la Toussaint et de Noël 2027 relèvent de l'année scolaire 2027-2028 et ne figurent pas sur ce calendrier ; la date de la rentrée 2027 n'est pas reprise ici.</p>
+<h2>Combien de jours ouvrés en 2027 ?</h2>
+<p>On compte <b>{o27} jours ouvrés</b> (du lundi au vendredi, hors jours fériés) et {b27} jours ouvrables en 2027, contre {o26} jours ouvrés en 2026. Le détail mois par mois figure sous chaque mois du calendrier. Pour compter les jours ouvrés entre deux dates précises, utilisez notre <a href="jours-ouvres.html">calculateur de jours ouvrés</a>.</p>
+<h2>Numéros de semaine 2027</h2>
+<p>La semaine 1 de 2027 commence le {dfr(_d.fromisocalendar(2027,1,1))} (norme ISO 8601 : la semaine 1 est celle qui contient le premier jeudi de l'année). L'année 2027 compte {_d(2027,12,28).isocalendar()[1]} semaines. Les numéros figurent dans la colonne « S. » de chaque mois.</p>
+<h2>Utiliser ce calendrier</h2>
+<p>Vous pouvez imprimer ce calendrier, le télécharger en PDF, le partager ou l'afficher dans votre entreprise, votre école ou votre association. Un lien vers cette page est le meilleur moyen d'en faire profiter les autres : elle sera mise à jour si un jour férié ou une date de vacances change.</p>""",
+ faq=[("Quels sont les jours fériés en 2027 ?","Jour de l'an (vendredi 1er janvier), lundi de Pâques (29 mars), fête du Travail (samedi 1er mai), Victoire 1945 (samedi 8 mai), Ascension (jeudi 6 mai), lundi de Pentecôte (17 mai), fête nationale (mercredi 14 juillet), Assomption (dimanche 15 août), Toussaint (lundi 1er novembre), Armistice (jeudi 11 novembre) et Noël (samedi 25 décembre)."),
+      ("Quels sont les ponts en 2027 ?","Le vendredi 7 mai (après l'Ascension) et le vendredi 12 novembre (après l'Armistice). Le 1er novembre et le lundi de Pâques et de Pentecôte donnent des week-ends de trois jours."),
+      ("Combien de jours ouvrés en 2027 ?",f"{o27} jours ouvrés en 2027 en France (hors Alsace-Moselle), contre {o26} en 2026."),
+      ("Quand sont les vacances d'hiver 2027 ?","Zone C (Paris, Créteil, Versailles, Montpellier, Toulouse) : du 6 au 22 février 2027. Zone A : du 13 février au 1er mars. Zone B : du 20 février au 8 mars (dates de reprise incluses)."),
+      ("Le calendrier est-il gratuit ?","Oui, vous pouvez l'imprimer, le télécharger en PDF et le partager librement.")]))
+
 # ---------- PAGES « FRAIS DE NOTAIRE POUR X € » ----------
 def emol(p):
     r,prev=0,0
@@ -780,6 +893,18 @@ urls.append(page("guides", "Guides pratiques : salaire, impôts, immobilier, tra
 <div class="guide-list">""" + "".join(f'<a class="gcard" href="{g["slug"]}.html"><strong>{g["title"]}</strong><small>{g["desc"]}</small><em>{g["minutes"]} min de lecture</em></a>' for g in GUIDES) + "</div>"))
 
 # ---------- ACCUEIL ----------
+
+# ---------- PAGE « SIMULATEURS À INTÉGRER » ----------
+urls.append(page("integrer-simulateurs", "Simulateurs gratuits à intégrer sur votre site – SimulMalin",
+ "Ajoutez gratuitement nos simulateurs (salaire brut en net, frais de notaire, crédit, impôt, TVA, jours ouvrés…) sur votre site ou votre blog avec un simple code à copier.",
+ """<nav class="crumb"><a href="index.html">Accueil</a> › <span>Simulateurs à intégrer</span></nav>
+<h1>Simulateurs gratuits à intégrer sur votre site</h1>
+<p class="lead">Blog, site d'agence immobilière, cabinet comptable, intranet RH, association : affichez nos calculateurs sur vos pages, gratuitement et sans inscription.</p>
+<p>Chaque simulateur s'affiche dans un cadre, <b>sans publicité</b>, et reste à jour automatiquement quand les barèmes changent (SMIC, cotisations, impôt, frais de notaire). Copiez le code, collez-le dans votre page (bloc « HTML personnalisé » sur WordPress), c'est tout. En échange, nous vous demandons simplement de conserver le lien sous le cadre.</p>
+""" + "".join(f'<h2>{t[2]}</h2><p>{t[3]} <a href="{t[0]}.html">Voir le simulateur</a> · <a href="embed-{t[0]}.html">Aperçu du cadre</a></p><textarea class="embed" readonly rows="4" aria-label="Code à copier : {t[2]}" onclick="this.select()">' + embed_code(t[0],t[2]).replace("&","&amp;").replace("<","&lt;").replace(">","&gt;") + '</textarea>' for _,l in TOOLS for t in l if t[0] in EMBED) + """
+<h2>Questions fréquentes</h2>
+<p><b>Est-ce vraiment gratuit ?</b> Oui. Le cadre ne contient aucune publicité et aucun traceur. <b>Puis-je changer la hauteur ?</b> Oui, modifiez la valeur <code>height</code> du code (en pixels). <b>Une question, un simulateur à proposer ?</b> Écrivez-nous depuis la page <a href="contact.html">contact</a>.</p>"""))
+
 urls.append(page("index", "SimulMalin : simulateurs gratuits salaire, notaire, crédit",
  "Calculateurs gratuits et instantanés : salaire brut en net, frais de notaire, mensualités de crédit immobilier. Simple, rapide, sans inscription.",
  """<section class="hero"><div><p class="kicker">Simulateurs indépendants · barèmes 2026 vérifiés</p>
