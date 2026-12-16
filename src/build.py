@@ -104,6 +104,10 @@ urls = []
 PMSS = 4005
 SMIC = 1897.35  # SMIC mensuel brut 35 h depuis le 1er décembre 2026 (décret n° 2026-1082 du 25/11/2026, 12,51 €/h)
 ANNUELS = sorted(list(range(18000,60001,1000)) + list(range(18500,49501,1000)) + [62000,65000,70000,75000,80000,90000,100000])
+SMIC_H = 12.51
+HORAIRES = [12.51,13,13.5,14,14.5,15,15.5,16,16.5,17,17.5,18,19,20,21,22,23,24,25,30,35,40]
+def h_txt(h): return fr(h, 0 if h==int(h) else 2)
+def h_slug(h): return f"salaire-horaire-{int(h)}{'' if h==int(h) else '-'+str(round(h*100)%100).ljust(2,'0')}-euros-brut-en-net"
 def an_slug(a): return f"salaire-{a}-euros-brut-annuel-en-net"
 def cotis(b, st):
     """Cotisations salariales mensuelles (hors mutuelle) pour un brut mensuel b.
@@ -146,6 +150,7 @@ urls.append(page("salaire-brut-net", "Salaire brut en net 2026 : calculateur gra
 <h2>Net en brut : les montants les plus recherchés</h2><p class="chips">""" + "".join(f'<a href="salaire-{n}-euros-net-en-brut.html">{n} € net</a>' for n in range(1200,4001,100)) + """</p>
 <h2>Salaire brut annuel en net</h2><p class="chips">""" + "".join(f'<a href="{an_slug(a)}.html">{a//1000}\u202f000 € brut/an</a>' for a in ANNUELS if a%1000==0) + """</p>
 <p>Montants intermédiaires : """ + " · ".join(f'<a href="{an_slug(a)}.html">{fr(a)} €</a>' for a in ANNUELS if a%1000) + """.</p>
+<h2>Taux horaire brut en net</h2><p class="chips">""" + "".join(f'<a href="{h_slug(h)}.html">{h_txt(h)} € brut/h</a>' for h in HORAIRES) + """</p>
 <h2>Comment passer du brut au net ?</h2>
 <p>Le salaire net correspond au salaire brut diminué des cotisations salariales. Dans le privé en 2026, elles comprennent l'assurance vieillesse (6,90 % jusqu'au plafond de la Sécurité sociale de 4 005 € par mois, plus 0,40 % sur tout le salaire), la retraite complémentaire Agirc-Arrco (3,15 % + 0,86 % jusqu'au plafond, 8,64 % + 1,08 % au-delà) et la CSG-CRDS (9,70 % sur 98,25 % du brut). Cela représente environ 21 % du brut, auxquels s'ajoute la part salariale de votre mutuelle et de votre prévoyance.</p>
 <p>Un cadre paie en plus la cotisation APEC (0,024 %) : sous le plafond de 4 005 €, son net est donc presque identique à celui d'un non-cadre. Pour un fonctionnaire titulaire, la retenue pour pension (11,10 % du traitement indiciaire), la retraite additionnelle sur les primes (5 %) et la CSG-CRDS représentent environ 19 % du brut.</p>
@@ -608,6 +613,50 @@ for a in ANNUELS:
           (f"Quel est le salaire net annuel pour {fr(a)} € brut ?",f"Environ {fr(nc*12)} € net par an pour un non-cadre, {fr(ca*12)} € pour un cadre et {fr(fp*12)} € pour un fonctionnaire titulaire, avant impôt."),
           (f"Combien fait {k}k brut en net ?",f"{k}k€ brut, soit {fr(a)} € brut par an, font environ {fr(nc*12)} € net par an, ou {fr(nc)} € net par mois sur 12 mois."),
           (f"{k}k par an, ça fait combien par mois ?",f"{k}k€ par an représentent {fr(m,2)} € brut par mois sur 12 mois ({fr(a/13,2)} € sur 13 mois), soit environ {fr(nc)} € net par mois pour un non-cadre du privé.")]))
+
+# ---------- PAGES « X € BRUT DE L'HEURE EN NET » ----------
+# Base légale : 35 h par semaine = 151,67 h par mois. SMIC horaire 12,51 € brut depuis le 1er décembre 2026 (service-public F2300, vérifié le 14/12/2026).
+HEBDO = [(20,"20 h"),(24,"24 h (minimum légal à temps partiel)"),(28,"28 h"),(30,"30 h"),(32,"32 h"),(35,"35 h (temps plein)")]
+for h in HORAIRES:
+    m=SMIC if h==SMIC_H else h*151.67; nc=net(m,"nc"); ca=net(m,"c"); fp=net(m,"fp")
+    rows="".join(f"<tr><td>{st}</td><td>{fr(net(m,k)/151.67,2)}&nbsp;€</td><td>{fr(net(m,k))}&nbsp;€</td><td>{fr(net(m,k)*12)}&nbsp;€</td></tr>" for st,k in STATUTS)
+    rows2="".join(f"<tr><td>{lab}</td><td>{fr(w*52/12,2)}&nbsp;h</td><td>{fr(h*w*52/12)}&nbsp;€</td><td>{fr(net(h*w*52/12,'nc'))}&nbsp;€</td></tr>" for w,lab in HEBDO)
+    i=HORAIRES.index(h)
+    vo=" · ".join(f'<a href="{h_slug(v)}.html">{h_txt(v)} € brut de l\'heure</a>' for v in HORAIRES[max(0,i-2):i]+HORAIRES[i+1:i+3])
+    near=min(MONTANTS,key=lambda x:abs(x-m)); a=round(m*12/1000)*1000
+    pct=(m-nc)/m*100
+    if h==SMIC_H:
+        smic=(f"<p><b>{h_txt(h)} € brut de l'heure, c'est le SMIC horaire</b> en vigueur depuis le 1er décembre 2026 (décret n° 2026-1082 du 25 novembre 2026). "
+              f"À temps plein, il correspond à {fr(SMIC,2)} € brut par mois, soit environ {fr(nc)} € net. Aucun salarié majeur ne peut être payé moins, sauf apprentis et jeunes de moins de 18 ans sans expérience (abattements prévus par la loi).</p>")
+    else:
+        smic=(f"<p>Pour comparaison, le SMIC horaire est de {fr(SMIC_H,2)} € brut depuis le 1er décembre 2026 : {h_txt(h)} € brut de l'heure représentent {fr(h/SMIC_H,2)} fois le SMIC "
+              f"(<a href=\"{h_slug(SMIC_H)}.html\">voir le SMIC horaire en net</a>).</p>")
+    cadre_txt=(f"Un cadre paie en plus la cotisation APEC (0,024 %) et touche environ {fr(ca/151.67,2)} € net de l'heure." if m<=PMSS else
+               f"À temps plein, ce salaire dépasse le plafond de la Sécurité sociale ({fr(PMSS)} € par mois en 2026) : la part au-delà supporte des cotisations de retraite complémentaire plus élevées, d'où un taux de cotisations un peu supérieur. Un cadre touche environ {fr(ca/151.67,2)} € net de l'heure.")
+    seo=f"{h_txt(h)} € brut de l'heure"
+    urls.append(page(h_slug(h), f"{seo} en net : combien par mois en 2026 ?",
+     f"{seo} font environ {fr(nc/151.67,2)} € net de l'heure en 2026, soit {fr(nc)} € net par mois à 35 h (non-cadre). Détail temps partiel, cadre, annuel.",
+     f"""<nav class="crumb"><a href="index.html">Accueil</a> › <a href="salaire-brut-net.html">Salaire brut en net</a> › <span>{h_txt(h)} € brut de l'heure</span> <em class="upd">Mis à jour : décembre 2026</em></nav>
+<h1>{seo} en net</h1>
+<p class="lead">Un taux horaire de <b>{h_txt(h)} € brut</b> correspond à environ <b>{fr(nc/151.67,2)} € net de l'heure</b>, soit <b>{fr(nc)} € net par mois</b> à temps plein (35 h par semaine), pour un salarié non-cadre du privé en 2026.</p>
+<div class="card"><div class="result"><div>Répartition d'une heure payée {h_txt(h)} € brut</div><div class="bar" id="bar"></div></div>
+<div class="tablewrap"><table><thead><tr><th>Statut</th><th>Net de l'heure</th><th>Net mensuel (35 h)</th><th>Net annuel</th></tr></thead><tbody>{rows}</tbody></table></div>
+<p class="note">Brut mensuel à temps plein : {fr(m,2)} € ({h_txt(h)} € × 151,67 h). Net avant prélèvement à la source et avant la part salariale de la mutuelle d'entreprise.</p></div>
+""" + AD + f"""
+<h2>Combien par mois avec {seo} ?</h2>
+<p>Le salaire mensuel se calcule à partir du nombre d'heures prévu au contrat, lissé sur l'année : heures par semaine × 52 semaines ÷ 12 mois. À 35 heures, cela fait 151,67 heures par mois, soit {fr(m,2)} € brut. Pour un temps partiel, le calcul est le même avec moins d'heures :</p>
+<div class="tablewrap"><table><thead><tr><th>Durée par semaine</th><th>Heures par mois</th><th>Brut mensuel</th><th>Net mensuel (non-cadre)</th></tr></thead><tbody>{rows2}</tbody></table></div>
+<h2>Du brut au net : quelles cotisations ?</h2>
+<p>Sur chaque heure payée {h_txt(h)} € brut, un non-cadre du privé paie environ {fr(h-nc/151.67,2)} € de cotisations salariales, soit {fr(pct,1)} % : assurance vieillesse (6,90 % + 0,40 %), retraite complémentaire Agirc-Arrco (3,15 % + 0,86 %) et CSG-CRDS (9,70 % sur 98,25 % du brut). {cadre_txt}</p>
+<p>Un fonctionnaire titulaire dont les primes représentent 20 % du brut touche environ {fr(fp/151.67,2)} € net de l'heure, soit {fr(fp)} € par mois à temps plein.</p>
+{smic}<p>Sur une année à temps plein, {seo} représentent {fr(m*12)} € brut, soit environ {fr(nc*12)} € net{(' (détail : <a href="'+an_slug(a)+'.html">'+fr(a)+' € brut annuel en net</a>)') if a in ANNUELS else ''}. En mensuel, voir aussi <a href="{sal_slug(near)}.html">{fr(near)} € brut en net</a>.</p>
+<p>Les heures supplémentaires, au-delà de 35 heures, sont majorées (25 % pour les 8 premières heures en l'absence d'accord) et ne sont pas comptées ici. Pour un calcul personnalisé avec mutuelle et taux de prélèvement à la source, utilisez notre <a href="salaire-brut-net.html">calculateur de salaire brut en net</a> en choisissant la période « Horaire ».</p>
+<h2>Autres taux horaires</h2><p>{vo}</p>
+<p class="note">Estimation indicative avec les taux de cotisations 2026 du régime général. Le montant exact dépend de votre convention collective, de votre mutuelle, de votre prévoyance et de vos primes.</p>""",
+     faq=[(f"{seo}, ça fait combien en net ?",f"Environ {fr(nc/151.67,2)} € net de l'heure pour un non-cadre du privé, {fr(ca/151.67,2)} € pour un cadre et {fr(fp/151.67,2)} € pour un fonctionnaire titulaire, avant impôt et avant mutuelle."),
+          (f"Combien gagne-t-on par mois à {h_txt(h)} € brut de l'heure ?",f"À 35 heures par semaine (151,67 h par mois) : {fr(m,2)} € brut, soit environ {fr(nc)} € net par mois pour un non-cadre. À 24 heures par semaine : environ {fr(net(h*104,'nc'))} € net."),
+          (f"Quel salaire annuel pour {seo} ?",f"À temps plein, {fr(m*12)} € brut par an, soit environ {fr(nc*12)} € net par an pour un non-cadre, hors heures supplémentaires et primes.")],
+     script=f"<script>bar('bar',[{{l:'Net : {fr(nc/151.67,2)} €',v:{nc/151.67:.4f},c:'var(--accent)'}},{{l:'Cotisations : {fr(h-nc/151.67,2)} €',v:{h-nc/151.67:.4f},c:'#b9b3a5'}}])</script>"))
 
 # ---------- CAPACITÉ D'EMPRUNT ----------
 urls.append(page("capacite-emprunt", "Capacité d'emprunt 2026 : combien pouvez-vous emprunter ?",
