@@ -1,5 +1,5 @@
 # Génère les pages du site à partir de modèles. Lancer : python3 src/build.py
-import json, os, re
+import json, math, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "SimulMalin"
 DOMAIN = "https://simulmalin.fr"  # À remplacer par le vrai domaine
@@ -14,7 +14,7 @@ GUIDES_META = [(g["slug"], g["title"], g["desc"], g["tool"]) for g in _guides(la
 # ---------- SIMULATEURS À INTÉGRER (iframe) ----------
 # Chaque calculateur a une version légère embed-<slug>.html (noindex) que d'autres sites peuvent intégrer.
 # Le code proposé place le lien vers SimulMalin HORS de l'iframe, pour qu'il compte comme un vrai lien.
-EMBED = ["salaire-brut-net","impot-sur-le-revenu","indemnite-licenciement","frais-de-notaire","credit-immobilier","capacite-emprunt","calcul-tva","calcul-pourcentage","jours-entre-deux-dates","jours-ouvres"]
+EMBED = ["salaire-brut-net","impot-sur-le-revenu","indemnite-licenciement","frais-de-notaire","credit-immobilier","capacite-emprunt","calcul-tva","calcul-pourcentage","jours-entre-deux-dates","jours-ouvres","allocation-chomage"]
 def cards(body):
     out=[];i=0
     while True:
@@ -28,7 +28,7 @@ def cards(body):
                 depth-=1;j=c+6
                 if depth==0: break
         out.append(body[i:j]);i=j
-EMBED_H = {"salaire-brut-net":740,"impot-sur-le-revenu":920,"indemnite-licenciement":540,"frais-de-notaire":740,"credit-immobilier":1240,"capacite-emprunt":780,"calcul-tva":590,"calcul-pourcentage":1360,"jours-entre-deux-dates":790,"jours-ouvres":1020}  # hauteur mesurée à 760 px de large
+EMBED_H = {"salaire-brut-net":740,"impot-sur-le-revenu":920,"indemnite-licenciement":540,"frais-de-notaire":740,"credit-immobilier":1240,"capacite-emprunt":780,"calcul-tva":590,"calcul-pourcentage":1360,"jours-entre-deux-dates":790,"jours-ouvres":1020,"allocation-chomage":850}  # hauteur mesurée à 760 px de large
 def embed_code(slug, name):
     return (f'<iframe src="{DOMAIN}/embed-{slug}.html" title="{name} – SimulMalin" width="100%" height="{EMBED_H.get(slug,760)}" loading="lazy" style="border:0;max-width:760px;display:block"></iframe>\n'
             f'<p style="font-size:13px;margin:4px 0 0">Simulateur gratuit proposé par <a href="{DOMAIN}/{slug}.html">SimulMalin : {name.lower()}</a></p>')
@@ -52,7 +52,7 @@ def write_embed(slug, name, body, script):
 <script>(function(){{function h(){{parent.postMessage({{simulmalin:1,h:document.documentElement.scrollHeight}},'*')}}addEventListener('load',h);addEventListener('input',function(){{setTimeout(h,50)}});addEventListener('change',h)}})()</script></body></html>"""
     open(os.path.join(ROOT, f"embed-{slug}.html"), "w", encoding="utf-8").write(html)
 
-UPD = {"calendrier-2027":"décembre 2026"}
+UPD = {"calendrier-2027":"décembre 2026","allocation-chomage":"décembre 2026"}
 PAGES = []
 def page(slug, title, desc, body, faq=None, script=""):
     if slug not in ("index","mentions-legales","confidentialite","contact","a-propos"):
@@ -68,8 +68,8 @@ def page(slug, title, desc, body, faq=None, script=""):
     tool = slug in ICONS
     crumb = f'<nav class="crumb"><a href="index.html">Accueil</a> › <span>{title.split(":")[0].split("–")[0].strip()}</span> <em class="upd">Mis à jour : {UPD.get(slug,"novembre 2026")}</em></nav>' if tool else ""
     tname = next((t[2] for _,l in TOOLS for t in l if t[0]==slug), "") if tool else ""
-    rel = (embed_box(slug, tname) if slug in EMBED else "") + ((f'<p class="sources">Sources : {SOURCES[slug]}. Barèmes vérifiés en novembre 2026.</p>' if slug in SOURCES else "") + related(slug)) if tool else ""
-    if slug in ("salaire-brut-net","frais-de-notaire","credit-immobilier","capacite-emprunt","indemnite-licenciement","calcul-tva","jours-entre-deux-dates","impot-sur-le-revenu","jours-ouvres"):
+    rel = (embed_box(slug, tname) if slug in EMBED else "") + ((f'<p class="sources">Sources : {SOURCES[slug]}. Barèmes vérifiés en {UPD.get(slug,"novembre 2026")}.</p>' if slug in SOURCES else "") + related(slug)) if tool else ""
+    if slug in ("salaire-brut-net","frais-de-notaire","credit-immobilier","capacite-emprunt","indemnite-licenciement","calcul-tva","jours-entre-deux-dates","impot-sur-le-revenu","jours-ouvres","allocation-chomage"):
         body = body.replace('<div class="card">', '<div class="card calc">', 1)
     url = f"{DOMAIN}/{'' if slug=='index' else slug+'.html'}"
     html = f"""<!doctype html>
@@ -96,7 +96,8 @@ TOOLS = [
  ("Emploi et salaire", [
   ("salaire-brut-net","💶","Salaire brut → net","Convertissez votre salaire mensuel, annuel ou horaire.","#e8f0fe"),
   ("impot-sur-le-revenu","🧮","Impôt sur le revenu","Montant 2026, parts, décote, taux moyen et marginal.","#e8eaf6"),
-  ("indemnite-licenciement","📄","Indemnité de licenciement","Minimum légal, aussi valable en rupture conventionnelle.","#fdecea")]),
+  ("indemnite-licenciement","📄","Indemnité de licenciement","Minimum légal, aussi valable en rupture conventionnelle.","#fdecea"),
+  ("allocation-chomage","📉","Allocation chômage (ARE)","Montant net par mois et durée d'indemnisation.","#e0f2f1")]),
  ("Immobilier", [
   ("frais-de-notaire","🏠","Frais de notaire","Estimez les frais d'achat dans l'ancien ou le neuf.","#e6f4ea"),
   ("credit-immobilier","🏦","Crédit immobilier","Mensualités, coût total et tableau d'amortissement.","#fef7e0"),
@@ -112,6 +113,7 @@ ICONS = {
  "salaire-brut-net":('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',"#1f6feb","#e8f0fe"),
  "impot-sur-le-revenu":('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9.5 17l5-6"/><circle cx="10" cy="11.5" r="1"/><circle cx="14" cy="16.5" r="1"/>',"#3949ab","#e8eaf6"),
  "indemnite-licenciement":('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',"#d93025","#fdecea"),
+ "allocation-chomage":('<path d="M4 4v16h16"/><path d="M7 9l4 4 3-3 5 5"/><path d="M19 11v4h-4"/>',"#00796b","#e0f2f1"),
  "frais-de-notaire":('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',"#0f9d58","#e6f4ea"),
  "credit-immobilier":('<path d="M3 21h18M5 21V10M19 21V10M9.5 21V10M14.5 21V10M2 10l10-6 10 6z"/>',"#b06000","#fef7e0"),
  "capacite-emprunt":('<circle cx="12" cy="12" r="9"/><path d="M15 9.5a3 3 0 0 0-3-1.5c-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2a3 3 0 0 1-3-1.5M12 6v2M12 16v2"/>',"#2e7d32","#e8f5e9"),
@@ -140,6 +142,7 @@ SOURCES = {
  "calcul-tva":'<a href="https://www.impots.gouv.fr" rel="nofollow">impots.gouv.fr</a>',
  "jours-ouvres":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2405" rel="nofollow">service-public.gouv.fr</a> et <a href="https://www.legifrance.gouv.fr/codes/id/LEGISCTA000033008129/" rel="nofollow">Code du travail, art. L3133-1</a>',
  "calendrier-2027":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2405" rel="nofollow">service-public.gouv.fr</a> (jours fériés), <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F31952" rel="nofollow">service-public.gouv.fr</a> (vacances scolaires 2026-2027) et <a href="https://www.legifrance.gouv.fr/codes/id/LEGISCTA000033008129/" rel="nofollow">Code du travail, art. L3133-1</a>',
+ "allocation-chomage":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F14860" rel="nofollow">service-public.gouv.fr</a> (montant et SJR), <a href="https://www.unedic.org/la-reglementation/fiches-thematiques/allocation-d-aide-au-retour-a-l-emploi-are" rel="nofollow">Unédic</a> (durées, dégressivité, retenues) et <a href="https://code.travail.gouv.fr/actualite/rupture-conventionnelle-et-chomage-les-nouvelles-durees-dindemnisation-a-partir-du-1er-septembre-2026" rel="nofollow">code.travail.gouv.fr</a> (rupture conventionnelle)',
  "impot-sur-le-revenu":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1419" rel="nofollow">service-public.gouv.fr</a> (loi de finances pour 2026) et <a href="https://www.impots.gouv.fr" rel="nofollow">impots.gouv.fr</a>',
 }
 
@@ -347,7 +350,7 @@ urls.append(page("indemnite-licenciement", "Indemnité de licenciement et ruptur
 """ + AD + """
 <h2>Comment est calculée l'indemnité légale ?</h2>
 <p>Le salarié doit justifier d'au moins 8 mois d'ancienneté. L'indemnité est égale à 1/4 de mois de salaire par année d'ancienneté jusqu'à 10 ans, puis à 1/3 de mois par année au-delà. Les années incomplètes sont comptées au prorata des mois.</p>
-<p>Le salaire de référence est le plus avantageux entre la moyenne des 12 derniers mois et celle des 3 derniers mois. Votre convention collective peut prévoir un montant plus élevé : c'est alors lui qui s'applique.</p>
+<p>Le salaire de référence est le plus avantageux entre la moyenne des 12 derniers mois et celle des 3 derniers mois. Votre convention collective peut prévoir un montant plus élevé : c'est alors lui qui s'applique. Pour la suite, estimez aussi votre <a href="allocation-chomage.html">allocation chômage</a>.</p>
 <p class="note">Estimation du minimum légal hors faute grave ou lourde. Vérifiez votre convention collective.</p>""",
  faq=[("L'indemnité de rupture conventionnelle est-elle imposable ?","Elle est exonérée d'impôt sur le revenu à hauteur du plus élevé de ces montants : l'indemnité légale ou conventionnelle, deux fois votre rémunération brute de l'année précédente, ou la moitié de l'indemnité versée, dans la limite de 6 plafonds annuels de la Sécurité sociale (288 360 € en 2026). Elle est entièrement imposable si vous pouvez déjà toucher une pension de retraite."),
       ("Peut-on négocier plus que le minimum ?","Oui. Dans une rupture conventionnelle, le montant légal est un plancher : rien n'empêche de négocier davantage.")],
@@ -357,6 +360,86 @@ function calc(){const s=+$('sal').value,a=+$('ans').value+ +$('mois').value/12;
 if(a<8/12){$('ind').textContent=eur(0);$('bar').innerHTML='';$('msg').textContent="Moins de 8 mois d'ancienneté : pas d'indemnité légale.";return}
 const i=s*(Math.min(a,10)/4+Math.max(0,a-10)/3);$('ind').textContent=eur(i);bar('bar',[{l:'10 premières années',v:s*Math.min(a,10)/4,c:'var(--accent)'},{l:'Au-delà de 10 ans',v:s*Math.max(0,a-10)/3,c:'#c9a227'}]);$('msg').textContent='Soit '+(i/s).toLocaleString('fr-FR',{maximumFractionDigits:2})+' mois de salaire.'}
 ['sal','ans','mois'].forEach(i=>$(i).oninput=calc);calc();
+</script>"""))
+
+# ---------- ALLOCATION CHÔMAGE (ARE) ----------
+# Paramètres vérifiés le 21/12/2026 : service-public F14860 (vérifiée le 23/07/2026) et F2064 (SJR, plafond 16 020 €/mois),
+# Unédic (fiche ARE mise à jour le 05/10/2026 ; retenues sociales mise à jour le 13/10/2026), code.travail.gouv.fr
+# (rupture conventionnelle, loi n° 2026-470 du 11/06/2026, fins de contrat à compter du 01/09/2026). Pas de revalorisation au 01/07/2026.
+ARE_FIXE, ARE_MIN, ARE_PLANCHER, ARE_SEUIL_CSG, ARE_PLAF_SAL = 13.18, 32.13, 92.57, 61, 16020
+ARE_DUREE = {"m55":(548,456), "55":(685,624), "57":(822,624)}  # jours max (coef. 0,75) : (cas général, rupture conventionnelle 15 / 20,5 mois)
+def are(sal, mois=24, age="m55", rc=False):
+    sjr = min(sal, ARE_PLAF_SAL) * 12 / 365
+    a = min(max(0.404*sjr + ARE_FIXE, 0.57*sjr, ARE_MIN), 0.75*sjr)
+    def nets(a):
+        r = min(0.03*sjr, max(0, a - ARE_MIN))
+        c = min(0.067*0.9825*a, max(0, a - r - ARE_SEUIL_CSG)) if a >= ARE_SEUIL_CSG else 0
+        return a - r - c, r, c
+    n, r, c = nets(a)
+    cap = ARE_DUREE[age][1 if rc else 0]
+    jours = max(182, min(math.ceil(round(mois*365/12)*0.75), cap))
+    a2 = max(ARE_PLANCHER, 0.7*a) if (age == "m55" and a > ARE_PLANCHER) else a
+    return dict(sjr=sjr, a=a, n=n, r=r, c=c, jours=jours, a2=a2, n2=nets(a2)[0])
+ARE_JS = """function are(sal,mois,age,rc){const sjr=Math.min(sal,16020)*12/365;let a=Math.min(Math.max(.404*sjr+13.18,.57*sjr,32.13),.75*sjr);
+function nets(a){const r=Math.min(.03*sjr,Math.max(0,a-32.13)),c=a>=61?Math.min(.067*.9825*a,Math.max(0,a-r-61)):0;return[a-r-c,r,c]}
+const[n,r,c]=nets(a),cap={m55:[548,456],'55':[685,624],'57':[822,624]}[age][rc?1:0],jours=Math.max(182,Math.min(Math.ceil(Math.round(mois*365/12)*.75),cap));
+const a2=(age==='m55'&&a>92.57)?Math.max(92.57,.7*a):a;return{sjr,a,n,r,c,jours,a2,n2:nets(a2)[0]}}"""
+_ex = [(s, are(s)) for s in (1500,1800,2000,2200,2500,3000,3500,4000,5000,6000)]
+_x2 = are(2000); _x3 = are(3000); _x6 = are(6000)
+urls.append(page("allocation-chomage", "Simulateur chômage 2026 : montant et durée de l'allocation ARE",
+ "Estimez votre allocation chômage (ARE) : montant brut et net par jour et par mois, durée d'indemnisation selon l'âge, rupture conventionnelle depuis septembre 2026, dégressivité.",
+ """<h1>Simulateur d'allocation chômage (ARE)</h1>
+<p class="lead">Montant brut et net de votre allocation, par jour et par mois, et durée maximale d'indemnisation, avec les règles en vigueur fin 2026.</p>
+<div class="card"><div class="row"><div><label for="sal">Salaire brut mensuel moyen, primes comprises (€)</label><input id="sal" type="number" inputmode="decimal" value="2500" data-range="1000,10000,50" data-suffix="€"></div>
+<div><label for="mois">Mois travaillés sur les 24 derniers mois (36 dès 55 ans)</label><input id="mois" type="number" value="24" min="0" max="36" data-range="0,36,1" data-suffix="mois"></div></div>
+<div class="row"><div><label for="age">Âge à la fin du contrat</label><select id="age"><option value="m55">Moins de 55 ans</option><option value="55">55 ou 56 ans</option><option value="57">57 ans ou plus</option></select></div>
+<div><label for="rup">Motif de fin de contrat</label><select id="rup"><option value="0">Licenciement, fin de CDD ou d'intérim, démission légitime</option><option value="1">Rupture conventionnelle (depuis le 1er septembre 2026)</option></select></div></div>
+<div class="result" aria-live="polite"><div>Allocation nette estimée par mois (30 jours)</div><div class="big" id="nm">–</div>
+<div class="bar" id="bar"></div>
+<div class="kv"><span>Salaire journalier de référence</span><b id="sjr">–</b></div>
+<div class="kv"><span>Allocation brute par jour</span><b id="ab">–</b></div>
+<div class="kv"><span>Allocation nette par jour</span><b id="an">–</b></div>
+<div class="kv"><span>Soit, par rapport à votre salaire net</span><b id="tx">–</b></div>
+<div class="kv"><span>Durée maximale d'indemnisation</span><b id="du">–</b></div>
+<div class="kv"><span>À partir du 7e mois (dégressivité)</span><b id="dg">–</b></div>
+<p class="note" id="msg"></p></div></div>
+""" + AD + """
+<h2>Comment est calculée l'allocation chômage ?</h2>
+<p><b>1. Le salaire journalier de référence (SJR).</b> France Travail additionne les salaires bruts perçus sur les 24 derniers mois (36 mois à partir de 55 ans), primes comprises mais hors indemnités de licenciement, de rupture ou de congés payés, puis divise par le nombre de jours calendaires entre le début du premier contrat et la fin du dernier. Pour une personne qui a travaillé sans interruption, le SJR revient au salaire annuel brut divisé par 365. Les salaires sont retenus dans la limite de 16 020 € par mois.</p>
+<p><b>2. L'allocation brute par jour.</b> On retient le plus élevé des deux calculs : 40,4 % du SJR + 13,18 €, ou 57 % du SJR. Le résultat ne peut pas être inférieur à 32,13 € par jour, ni dépasser 75 % du SJR. Ces montants n'ont pas été revalorisés au 1er juillet 2026.</p>
+<p><b>3. Les retenues.</b> Une cotisation de retraite complémentaire de 3 % du SJR est prélevée, sans faire descendre l'allocation sous 32,13 €. La CSG (6,2 %) et la CRDS (0,5 %) s'appliquent sur 98,25 % de l'allocation lorsqu'elle atteint 61 € par jour, sans pouvoir la faire passer sous ce seuil. Les personnes dont le revenu fiscal de référence est faible paient une CSG réduite ou nulle : le simulateur retient le taux plein.</p>
+<h2>Exemples de montants</h2>
+<p>Allocation estimée pour une personne de moins de 55 ans ayant travaillé 24 mois sans interruption (taux plein de CSG) :</p>
+<div class="tablewrap"><table><thead><tr><th>Salaire brut mensuel</th><th>ARE brute / jour</th><th>ARE nette / mois</th><th>Dès le 7e mois</th></tr></thead><tbody>""" + "".join(
+ f'<tr><td>{fr(s)} €</td><td>{fr(x["a"],2)} €</td><td>{fr(x["n"]*30)} €</td><td>{fr(x["n2"]*30) + " €" if x["a2"]<x["a"] else "inchangé"}</td></tr>' for s,x in _ex) + """</tbody></table></div>
+<h2>Combien de temps dure le chômage ?</h2>
+<p>Il faut avoir travaillé au moins 6 mois (130 jours ou 910 heures) sur les 24 derniers mois, ou 36 mois à partir de 55 ans. La durée d'indemnisation est égale au nombre de jours calendaires travaillés sur cette période, multiplié par 0,75, avec un minimum de 182 jours et un maximum qui dépend de l'âge :</p>
+<div class="tablewrap"><table><thead><tr><th>Âge à la fin du contrat</th><th>Cas général</th><th>Rupture conventionnelle (depuis le 01/09/2026)</th></tr></thead><tbody>
+<tr><td>Moins de 55 ans</td><td>18 mois (548 jours)</td><td>15 mois</td></tr>
+<tr><td>55 ou 56 ans</td><td>22,5 mois (685 jours)</td><td>20,5 mois</td></tr>
+<tr><td>57 ans et plus</td><td>27 mois (822 jours)</td><td>20,5 mois</td></tr></tbody></table></div>
+<p>Durées valables en métropole. Pour les ruptures conventionnelles signées depuis le 1er septembre 2026, la loi du 11 juin 2026 a raccourci la durée maximale ; les autres motifs de fin de contrat ne sont pas concernés. Si vous envisagez une rupture conventionnelle, calculez aussi votre <a href="indemnite-licenciement.html">indemnité minimum</a> et lisez notre <a href="guide-rupture-conventionnelle.html">guide de la rupture conventionnelle</a>.</p>
+<h2>La dégressivité à partir du 7e mois</h2>
+<p>Pour les allocataires de moins de 55 ans à la fin de leur contrat, une allocation supérieure à 92,57 € brut par jour baisse de 30 % à partir du 7e mois d'indemnisation, sans pouvoir descendre sous 92,57 € par jour. Cela concerne, en pratique, les anciens salaires d'environ 4 940 € brut par mois et plus.</p>
+<p class="note">Estimation indicative pour une personne ayant travaillé de façon continue, en métropole. Ne sont pas pris en compte : le délai d'attente de 7 jours, les différés liés aux congés payés et aux indemnités supra-légales, le cumul avec une activité reprise, la retenue Alsace-Moselle et les exonérations de CSG liées au revenu fiscal. Seul France Travail calcule vos droits définitifs.</p>""",
+ faq=[("Combien touche-t-on au chômage avec 2 000 € brut ?",f"Avec 2 000 € brut par mois pendant 24 mois, le salaire journalier de référence est d'environ {fr(_x2['sjr'],2)} €. L'allocation brute est de {fr(_x2['a'],2)} € par jour, soit environ {fr(_x2['n']*30)} € net pour un mois de 30 jours."),
+      ("Combien touche-t-on au chômage avec 3 000 € brut ?",f"Environ {fr(_x3['a'],2)} € brut par jour, soit à peu près {fr(_x3['n']*30)} € net par mois de 30 jours, ce qui représente 57 % du salaire journalier de référence."),
+      ("Quelle durée de chômage après une rupture conventionnelle ?","Pour une rupture conventionnelle dont le contrat prend fin à compter du 1er septembre 2026, la durée maximale est de 15 mois avant 55 ans et de 20,5 mois à partir de 55 ans, contre 18, 22,5 et 27 mois pour un licenciement ou une fin de CDD."),
+      ("Le chômage est-il versé dès le premier jour ?","Non. Un délai d'attente de 7 jours s'applique, sauf s'il a déjà été appliqué dans les 12 derniers mois. S'y ajoutent un différé correspondant aux congés payés non pris et, si vous avez touché plus que l'indemnité légale, un différé spécifique pouvant aller jusqu'à 150 jours."),
+      ("L'allocation chômage baisse-t-elle avec le temps ?",f"Seulement pour les allocataires de moins de 55 ans dont l'allocation dépasse 92,57 € brut par jour : elle baisse alors de 30 % à partir du 7e mois, sans descendre sous ce plancher. Avec 6 000 € brut par mois, elle passe ainsi d'environ {fr(_x6['a'],2)} € à {fr(_x6['a2'],2)} € brut par jour."),
+      ("L'allocation chômage est-elle imposable ?","Oui. L'ARE est soumise à l'impôt sur le revenu et au prélèvement à la source, en plus des retenues sociales (retraite complémentaire, CSG et CRDS). Notre simulateur d'impôt sur le revenu permet d'en estimer l'effet sur une année complète.")],
+ script="""<script>
+const $=id=>document.getElementById(id);""" + COTIS_JS + ARE_JS + """
+function calc(){const sal=Math.max(0,+$('sal').value||0),age=$('age').value,rc=$('rup').value==='1',lim=age==='m55'?24:36;let mo=Math.max(0,+$('mois').value||0);if(mo>lim)mo=lim;
+const x=are(sal,mo,age,rc),e2=n=>eur2(n);
+if(mo<6){$('nm').textContent=eur(0);$('bar').innerHTML='';['sjr','ab','an','tx','du','dg'].forEach(i=>$(i).textContent='–');$('msg').textContent="Il faut avoir travaillé au moins 6 mois (130 jours ou 910 heures) sur la période de référence pour ouvrir des droits.";return}
+$('nm').textContent=eur(x.n*30);$('sjr').textContent=e2(x.sjr);$('ab').textContent=e2(x.a);$('an').textContent=e2(x.n);
+const sn=sal-cotis(sal,'nc');$('tx').textContent=sn>0?Math.round(x.n*30/sn*100)+' %':'–';
+const mm=(x.jours*12/365).toLocaleString('fr-FR',{maximumFractionDigits:1});$('du').textContent=x.jours+' jours (≈ '+mm+' mois)';
+$('dg').textContent=x.a2<x.a?eur(x.n2*30)+' net / mois':'pas de baisse';
+bar('bar',[{l:'Allocation nette',v:x.n*30,c:'var(--accent)'},{l:'Retraite complémentaire',v:x.r*30,c:'#c9a227'},{l:'CSG et CRDS',v:x.c*30,c:'#b9b3a5'}]);
+$('msg').textContent=(+$('mois').value>lim?'Avant 55 ans, seuls les 24 derniers mois comptent. ':'')+(rc?'Rupture conventionnelle : durée maximale réduite pour les fins de contrat depuis le 1er septembre 2026. ':'')+(sal>16020?'Salaire retenu dans la limite de 16 020 € par mois. ':'')+'Durée calculée sur des mois travaillés en continu.'}
+['sal','mois','age','rup'].forEach(i=>$(i).oninput=calc);calc();
 </script>"""))
 
 

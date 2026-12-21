@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Allocation chômage (ARE) – SimulMalin</title><link rel="canonical" href="https://simulmalin.fr/allocation-chomage.html"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><base target="_blank">
+</head><body class="embed-body"><main class="wrap"><div class="card calc"><div class="row"><div><label for="sal">Salaire brut mensuel moyen, primes comprises (€)</label><input id="sal" type="number" inputmode="decimal" value="2500" data-range="1000,10000,50" data-suffix="€"></div>
+<div><label for="mois">Mois travaillés sur les 24 derniers mois (36 dès 55 ans)</label><input id="mois" type="number" value="24" min="0" max="36" data-range="0,36,1" data-suffix="mois"></div></div>
+<div class="row"><div><label for="age">Âge à la fin du contrat</label><select id="age"><option value="m55">Moins de 55 ans</option><option value="55">55 ou 56 ans</option><option value="57">57 ans ou plus</option></select></div>
+<div><label for="rup">Motif de fin de contrat</label><select id="rup"><option value="0">Licenciement, fin de CDD ou d'intérim, démission légitime</option><option value="1">Rupture conventionnelle (depuis le 1er septembre 2026)</option></select></div></div>
+<div class="result" aria-live="polite"><div>Allocation nette estimée par mois (30 jours)</div><div class="big" id="nm">–</div>
+<div class="bar" id="bar"></div>
+<div class="kv"><span>Salaire journalier de référence</span><b id="sjr">–</b></div>
+<div class="kv"><span>Allocation brute par jour</span><b id="ab">–</b></div>
+<div class="kv"><span>Allocation nette par jour</span><b id="an">–</b></div>
+<div class="kv"><span>Soit, par rapport à votre salaire net</span><b id="tx">–</b></div>
+<div class="kv"><span>Durée maximale d'indemnisation</span><b id="du">–</b></div>
+<div class="kv"><span>À partir du 7e mois (dégressivité)</span><b id="dg">–</b></div>
+<p class="note" id="msg"></p></div></div><p class="embed-by">Simulateur <a href="allocation-chomage.html">SimulMalin</a> · résultats indicatifs</p></main>
+<script>const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).replace(/\u202f/g,'\u00a0');const eur2=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}).replace(/\u202f/g,'\u00a0');</script>
+<script src="ui.js"></script>
+<script>
+const $=id=>document.getElementById(id);const P=4005;function cotis(b,st){const csg=0.097*(0.9825*Math.min(b,4*P)+Math.max(b-4*P,0));
+if(st==='fp'){const ti=0.8*b;return 0.111*ti+0.05*Math.min(b-ti,0.2*ti)+csg}
+const t1=Math.min(b,P),t2=Math.min(Math.max(b-P,0),7*P);let c=0.069*t1+0.004*b+0.0401*t1+0.0972*t2+csg;
+if(b>P)c+=0.0014*(t1+t2);if(st==='c')c+=0.00024*Math.min(b,4*P);return c}function are(sal,mois,age,rc){const sjr=Math.min(sal,16020)*12/365;let a=Math.min(Math.max(.404*sjr+13.18,.57*sjr,32.13),.75*sjr);
+function nets(a){const r=Math.min(.03*sjr,Math.max(0,a-32.13)),c=a>=61?Math.min(.067*.9825*a,Math.max(0,a-r-61)):0;return[a-r-c,r,c]}
+const[n,r,c]=nets(a),cap={m55:[548,456],'55':[685,624],'57':[822,624]}[age][rc?1:0],jours=Math.max(182,Math.min(Math.ceil(Math.round(mois*365/12)*.75),cap));
+const a2=(age==='m55'&&a>92.57)?Math.max(92.57,.7*a):a;return{sjr,a,n,r,c,jours,a2,n2:nets(a2)[0]}}
+function calc(){const sal=Math.max(0,+$('sal').value||0),age=$('age').value,rc=$('rup').value==='1',lim=age==='m55'?24:36;let mo=Math.max(0,+$('mois').value||0);if(mo>lim)mo=lim;
+const x=are(sal,mo,age,rc),e2=n=>eur2(n);
+if(mo<6){$('nm').textContent=eur(0);$('bar').innerHTML='';['sjr','ab','an','tx','du','dg'].forEach(i=>$(i).textContent='–');$('msg').textContent="Il faut avoir travaillé au moins 6 mois (130 jours ou 910 heures) sur la période de référence pour ouvrir des droits.";return}
+$('nm').textContent=eur(x.n*30);$('sjr').textContent=e2(x.sjr);$('ab').textContent=e2(x.a);$('an').textContent=e2(x.n);
+const sn=sal-cotis(sal,'nc');$('tx').textContent=sn>0?Math.round(x.n*30/sn*100)+' %':'–';
+const mm=(x.jours*12/365).toLocaleString('fr-FR',{maximumFractionDigits:1});$('du').textContent=x.jours+' jours (≈ '+mm+' mois)';
+$('dg').textContent=x.a2<x.a?eur(x.n2*30)+' net / mois':'pas de baisse';
+bar('bar',[{l:'Allocation nette',v:x.n*30,c:'var(--accent)'},{l:'Retraite complémentaire',v:x.r*30,c:'#c9a227'},{l:'CSG et CRDS',v:x.c*30,c:'#b9b3a5'}]);
+$('msg').textContent=(+$('mois').value>lim?'Avant 55 ans, seuls les 24 derniers mois comptent. ':'')+(rc?'Rupture conventionnelle : durée maximale réduite pour les fins de contrat depuis le 1er septembre 2026. ':'')+(sal>16020?'Salaire retenu dans la limite de 16 020 € par mois. ':'')+'Durée calculée sur des mois travaillés en continu.'}
+['sal','mois','age','rup'].forEach(i=>$(i).oninput=calc);calc();
+</script>
+<script>(function(){function h(){parent.postMessage({simulmalin:1,h:document.documentElement.scrollHeight},'*')}addEventListener('load',h);addEventListener('input',function(){setTimeout(h,50)});addEventListener('change',h)})()</script></body></html>
