@@ -315,7 +315,7 @@ def guides(fr, cotis, net, impot, notaire, PMSS, SMIC):
 <p>Le salaire de référence est le plus favorable entre la moyenne brute des 12 derniers mois et celle des 3 derniers mois. Pour un salaire de {fr(s)} € brut, cela donne au minimum <b>{fr(i1)} € après {a1} ans</b>, et <b>{fr(i2)} € après {a2} ans</b>. Ce n'est qu'un plancher : le montant se négocie.</p>
 
 <h2>Chômage et fiscalité</h2>
-<p>La rupture conventionnelle ouvre droit à l'allocation chômage dans les conditions habituelles. Le versement peut être différé si l'indemnité dépasse le minimum légal (différé dit « spécifique », jusqu'à 150 jours), en plus du délai d'attente de 7 jours et du différé lié aux congés payés non pris.</p>
+<p>La rupture conventionnelle ouvre droit à l'allocation chômage, mais pour une durée plus courte depuis le 1er septembre 2026 : 15 mois au maximum avant 55 ans et 20,5 mois à partir de 55 ans (contre 18, 22,5 ou 27 mois après un licenciement). Le montant, lui, est calculé comme d'habitude : estimez-le avec notre <a href="allocation-chomage.html">simulateur d'allocation chômage</a>. Le versement peut être différé si l'indemnité dépasse le minimum légal (différé dit « spécifique », jusqu'à 150 jours), en plus du délai d'attente de 7 jours et du différé lié aux congés payés non pris.</p>
 <p>L'indemnité est exonérée d'impôt sur le revenu dans certaines limites, au minimum à hauteur de l'indemnité légale ou conventionnelle. Elle devient imposable si vous pouvez déjà percevoir une pension de retraite. Côté employeur, une contribution de 30 % s'applique sur la part exonérée de cotisations sociales.</p>
 
 <h2>Bien négocier</h2>

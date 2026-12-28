@@ -1,5 +1,5 @@
 # Génère les pages du site à partir de modèles. Lancer : python3 src/build.py
-import json, os, re
+import json, math, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "SimulMalin"
 DOMAIN = "https://simulmalin.fr"  # À remplacer par le vrai domaine
@@ -14,7 +14,7 @@ GUIDES_META = [(g["slug"], g["title"], g["desc"], g["tool"]) for g in _guides(la
 # ---------- SIMULATEURS À INTÉGRER (iframe) ----------
 # Chaque calculateur a une version légère embed-<slug>.html (noindex) que d'autres sites peuvent intégrer.
 # Le code proposé place le lien vers SimulMalin HORS de l'iframe, pour qu'il compte comme un vrai lien.
-EMBED = ["salaire-brut-net","impot-sur-le-revenu","indemnite-licenciement","frais-de-notaire","credit-immobilier","capacite-emprunt","calcul-tva","calcul-pourcentage","jours-entre-deux-dates","jours-ouvres"]
+EMBED = ["salaire-brut-net","impot-sur-le-revenu","indemnite-licenciement","frais-de-notaire","credit-immobilier","capacite-emprunt","calcul-tva","calcul-pourcentage","jours-entre-deux-dates","jours-ouvres","allocation-chomage","heures-supplementaires"]
 def cards(body):
     out=[];i=0
     while True:
@@ -28,7 +28,7 @@ def cards(body):
                 depth-=1;j=c+6
                 if depth==0: break
         out.append(body[i:j]);i=j
-EMBED_H = {"salaire-brut-net":740,"impot-sur-le-revenu":920,"indemnite-licenciement":540,"frais-de-notaire":740,"credit-immobilier":1240,"capacite-emprunt":780,"calcul-tva":590,"calcul-pourcentage":1360,"jours-entre-deux-dates":790,"jours-ouvres":1020}  # hauteur mesurée à 760 px de large
+EMBED_H = {"salaire-brut-net":740,"impot-sur-le-revenu":920,"indemnite-licenciement":540,"frais-de-notaire":740,"credit-immobilier":1240,"capacite-emprunt":780,"calcul-tva":590,"calcul-pourcentage":1360,"jours-entre-deux-dates":790,"jours-ouvres":1020,"allocation-chomage":850,"heures-supplementaires":1000}  # hauteur mesurée à 760 px de large
 def embed_code(slug, name):
     return (f'<iframe src="{DOMAIN}/embed-{slug}.html" title="{name} – SimulMalin" width="100%" height="{EMBED_H.get(slug,760)}" loading="lazy" style="border:0;max-width:760px;display:block"></iframe>\n'
             f'<p style="font-size:13px;margin:4px 0 0">Simulateur gratuit proposé par <a href="{DOMAIN}/{slug}.html">SimulMalin : {name.lower()}</a></p>')
@@ -52,7 +52,7 @@ def write_embed(slug, name, body, script):
 <script>(function(){{function h(){{parent.postMessage({{simulmalin:1,h:document.documentElement.scrollHeight}},'*')}}addEventListener('load',h);addEventListener('input',function(){{setTimeout(h,50)}});addEventListener('change',h)}})()</script></body></html>"""
     open(os.path.join(ROOT, f"embed-{slug}.html"), "w", encoding="utf-8").write(html)
 
-UPD = {"calendrier-2027":"décembre 2026"}
+UPD = {"calendrier-2027":"décembre 2026","allocation-chomage":"décembre 2026","heures-supplementaires":"décembre 2026"}
 PAGES = []
 def page(slug, title, desc, body, faq=None, script=""):
     if slug not in ("index","mentions-legales","confidentialite","contact","a-propos"):
@@ -68,8 +68,8 @@ def page(slug, title, desc, body, faq=None, script=""):
     tool = slug in ICONS
     crumb = f'<nav class="crumb"><a href="index.html">Accueil</a> › <span>{title.split(":")[0].split("–")[0].strip()}</span> <em class="upd">Mis à jour : {UPD.get(slug,"novembre 2026")}</em></nav>' if tool else ""
     tname = next((t[2] for _,l in TOOLS for t in l if t[0]==slug), "") if tool else ""
-    rel = (embed_box(slug, tname) if slug in EMBED else "") + ((f'<p class="sources">Sources : {SOURCES[slug]}. Barèmes vérifiés en novembre 2026.</p>' if slug in SOURCES else "") + related(slug)) if tool else ""
-    if slug in ("salaire-brut-net","frais-de-notaire","credit-immobilier","capacite-emprunt","indemnite-licenciement","calcul-tva","jours-entre-deux-dates","impot-sur-le-revenu","jours-ouvres"):
+    rel = (embed_box(slug, tname) if slug in EMBED else "") + ((f'<p class="sources">Sources : {SOURCES[slug]}. Barèmes vérifiés en {UPD.get(slug,"novembre 2026")}.</p>' if slug in SOURCES else "") + related(slug)) if tool else ""
+    if slug in ("salaire-brut-net","frais-de-notaire","credit-immobilier","capacite-emprunt","indemnite-licenciement","calcul-tva","jours-entre-deux-dates","impot-sur-le-revenu","jours-ouvres","allocation-chomage","heures-supplementaires"):
         body = body.replace('<div class="card">', '<div class="card calc">', 1)
     url = f"{DOMAIN}/{'' if slug=='index' else slug+'.html'}"
     html = f"""<!doctype html>
@@ -96,7 +96,9 @@ TOOLS = [
  ("Emploi et salaire", [
   ("salaire-brut-net","💶","Salaire brut → net","Convertissez votre salaire mensuel, annuel ou horaire.","#e8f0fe"),
   ("impot-sur-le-revenu","🧮","Impôt sur le revenu","Montant 2026, parts, décote, taux moyen et marginal.","#e8eaf6"),
-  ("indemnite-licenciement","📄","Indemnité de licenciement","Minimum légal, aussi valable en rupture conventionnelle.","#fdecea")]),
+  ("indemnite-licenciement","📄","Indemnité de licenciement","Minimum légal, aussi valable en rupture conventionnelle.","#fdecea"),
+  ("allocation-chomage","📉","Allocation chômage (ARE)","Montant net par mois et durée d'indemnisation.","#e0f2f1"),
+  ("heures-supplementaires","⏱️","Heures supplémentaires","Majoration, gain net et part exonérée d'impôt.","#fff8e1")]),
  ("Immobilier", [
   ("frais-de-notaire","🏠","Frais de notaire","Estimez les frais d'achat dans l'ancien ou le neuf.","#e6f4ea"),
   ("credit-immobilier","🏦","Crédit immobilier","Mensualités, coût total et tableau d'amortissement.","#fef7e0"),
@@ -112,6 +114,8 @@ ICONS = {
  "salaire-brut-net":('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',"#1f6feb","#e8f0fe"),
  "impot-sur-le-revenu":('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9.5 17l5-6"/><circle cx="10" cy="11.5" r="1"/><circle cx="14" cy="16.5" r="1"/>',"#3949ab","#e8eaf6"),
  "indemnite-licenciement":('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',"#d93025","#fdecea"),
+ "allocation-chomage":('<path d="M4 4v16h16"/><path d="M7 9l4 4 3-3 5 5"/><path d="M19 11v4h-4"/>',"#00796b","#e0f2f1"),
+ "heures-supplementaires":('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4M19 6l1.5-1.5"/><path d="M8.5 19.5h7"/>',"#b26a00","#fff8e1"),
  "frais-de-notaire":('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',"#0f9d58","#e6f4ea"),
  "credit-immobilier":('<path d="M3 21h18M5 21V10M19 21V10M9.5 21V10M14.5 21V10M2 10l10-6 10 6z"/>',"#b06000","#fef7e0"),
  "capacite-emprunt":('<circle cx="12" cy="12" r="9"/><path d="M15 9.5a3 3 0 0 0-3-1.5c-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2a3 3 0 0 1-3-1.5M12 6v2M12 16v2"/>',"#2e7d32","#e8f5e9"),
@@ -140,6 +144,8 @@ SOURCES = {
  "calcul-tva":'<a href="https://www.impots.gouv.fr" rel="nofollow">impots.gouv.fr</a>',
  "jours-ouvres":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2405" rel="nofollow">service-public.gouv.fr</a> et <a href="https://www.legifrance.gouv.fr/codes/id/LEGISCTA000033008129/" rel="nofollow">Code du travail, art. L3133-1</a>',
  "calendrier-2027":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2405" rel="nofollow">service-public.gouv.fr</a> (jours fériés), <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F31952" rel="nofollow">service-public.gouv.fr</a> (vacances scolaires 2026-2027) et <a href="https://www.legifrance.gouv.fr/codes/id/LEGISCTA000033008129/" rel="nofollow">Code du travail, art. L3133-1</a>',
+ "allocation-chomage":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F14860" rel="nofollow">service-public.gouv.fr</a> (montant et SJR), <a href="https://www.unedic.org/la-reglementation/fiches-thematiques/allocation-d-aide-au-retour-a-l-emploi-are" rel="nofollow">Unédic</a> (durées, dégressivité, retenues) et <a href="https://code.travail.gouv.fr/actualite/rupture-conventionnelle-et-chomage-les-nouvelles-durees-dindemnisation-a-partir-du-1er-septembre-2026" rel="nofollow">code.travail.gouv.fr</a> (rupture conventionnelle)',
+ "heures-supplementaires":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2391" rel="nofollow">service-public.gouv.fr</a> (majorations, réduction de cotisations, contingent), <a href="https://simulateur-ir-ifi.impots.gouv.fr/calcul_impot/2027/aides/salaires.htm" rel="nofollow">impots.gouv.fr</a> (exonération d\'impôt de 7 500 € pour 2026) et <a href="https://boss.gouv.fr/portail/accueil/exonerations/exonerations-heures-supplementai.html" rel="nofollow">BOSS</a> (CSG non déductible)',
  "impot-sur-le-revenu":'<a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1419" rel="nofollow">service-public.gouv.fr</a> (loi de finances pour 2026) et <a href="https://www.impots.gouv.fr" rel="nofollow">impots.gouv.fr</a>',
 }
 
@@ -197,6 +203,7 @@ urls.append(page("salaire-brut-net", "Salaire brut en net 2026 : calculateur gra
 <h2>Net en brut : les montants les plus recherchés</h2><p class="chips">""" + "".join(f'<a href="salaire-{n}-euros-net-en-brut.html">{n} € net</a>' for n in range(1200,4001,100)) + """</p>
 <h2>Salaire brut annuel en net</h2><p class="chips">""" + "".join(f'<a href="{an_slug(a)}.html">{a//1000}\u202f000 € brut/an</a>' for a in ANNUELS if a%1000==0) + """</p>
 <p>Montants intermédiaires : """ + " · ".join(f'<a href="{an_slug(a)}.html">{fr(a)} €</a>' for a in ANNUELS if a%1000) + """.</p>
+<p>Vous faites des heures au-delà de 35 h ? Estimez leur montant net, majoration comprise, avec le <a href="heures-supplementaires.html">calcul des heures supplémentaires</a>.</p>
 <h2>Taux horaire brut en net</h2><p class="chips">""" + "".join(f'<a href="{h_slug(h)}.html">{h_txt(h)} € brut/h</a>' for h in HORAIRES) + """</p>
 <h2>Comment passer du brut au net ?</h2>
 <p>Le salaire net correspond au salaire brut diminué des cotisations salariales. Dans le privé en 2026, elles comprennent l'assurance vieillesse (6,90 % jusqu'au plafond de la Sécurité sociale de 4 005 € par mois, plus 0,40 % sur tout le salaire), la retraite complémentaire Agirc-Arrco (3,15 % + 0,86 % jusqu'au plafond, 8,64 % + 1,08 % au-delà) et la CSG-CRDS (9,70 % sur 98,25 % du brut). Cela représente environ 21 % du brut, auxquels s'ajoute la part salariale de votre mutuelle et de votre prévoyance.</p>
@@ -347,7 +354,7 @@ urls.append(page("indemnite-licenciement", "Indemnité de licenciement et ruptur
 """ + AD + """
 <h2>Comment est calculée l'indemnité légale ?</h2>
 <p>Le salarié doit justifier d'au moins 8 mois d'ancienneté. L'indemnité est égale à 1/4 de mois de salaire par année d'ancienneté jusqu'à 10 ans, puis à 1/3 de mois par année au-delà. Les années incomplètes sont comptées au prorata des mois.</p>
-<p>Le salaire de référence est le plus avantageux entre la moyenne des 12 derniers mois et celle des 3 derniers mois. Votre convention collective peut prévoir un montant plus élevé : c'est alors lui qui s'applique.</p>
+<p>Le salaire de référence est le plus avantageux entre la moyenne des 12 derniers mois et celle des 3 derniers mois. Votre convention collective peut prévoir un montant plus élevé : c'est alors lui qui s'applique. Pour la suite, estimez aussi votre <a href="allocation-chomage.html">allocation chômage</a>.</p>
 <p class="note">Estimation du minimum légal hors faute grave ou lourde. Vérifiez votre convention collective.</p>""",
  faq=[("L'indemnité de rupture conventionnelle est-elle imposable ?","Elle est exonérée d'impôt sur le revenu à hauteur du plus élevé de ces montants : l'indemnité légale ou conventionnelle, deux fois votre rémunération brute de l'année précédente, ou la moitié de l'indemnité versée, dans la limite de 6 plafonds annuels de la Sécurité sociale (288 360 € en 2026). Elle est entièrement imposable si vous pouvez déjà toucher une pension de retraite."),
       ("Peut-on négocier plus que le minimum ?","Oui. Dans une rupture conventionnelle, le montant légal est un plancher : rien n'empêche de négocier davantage.")],
@@ -359,6 +366,178 @@ const i=s*(Math.min(a,10)/4+Math.max(0,a-10)/3);$('ind').textContent=eur(i);bar(
 ['sal','ans','mois'].forEach(i=>$(i).oninput=calc);calc();
 </script>"""))
 
+# ---------- ALLOCATION CHÔMAGE (ARE) ----------
+# Paramètres vérifiés le 21/12/2026 : service-public F14860 (vérifiée le 23/07/2026) et F2064 (SJR, plafond 16 020 €/mois),
+# Unédic (fiche ARE mise à jour le 05/10/2026 ; retenues sociales mise à jour le 13/10/2026), code.travail.gouv.fr
+# (rupture conventionnelle, loi n° 2026-470 du 11/06/2026, fins de contrat à compter du 01/09/2026). Pas de revalorisation au 01/07/2026.
+ARE_FIXE, ARE_MIN, ARE_PLANCHER, ARE_SEUIL_CSG, ARE_PLAF_SAL = 13.18, 32.13, 92.57, 61, 16020
+ARE_DUREE = {"m55":(548,456), "55":(685,624), "57":(822,624)}  # jours max (coef. 0,75) : (cas général, rupture conventionnelle 15 / 20,5 mois)
+def are(sal, mois=24, age="m55", rc=False):
+    sjr = min(sal, ARE_PLAF_SAL) * 12 / 365
+    a = min(max(0.404*sjr + ARE_FIXE, 0.57*sjr, ARE_MIN), 0.75*sjr)
+    def nets(a):
+        r = min(0.03*sjr, max(0, a - ARE_MIN))
+        c = min(0.067*0.9825*a, max(0, a - r - ARE_SEUIL_CSG)) if a >= ARE_SEUIL_CSG else 0
+        return a - r - c, r, c
+    n, r, c = nets(a)
+    cap = ARE_DUREE[age][1 if rc else 0]
+    jours = max(182, min(math.ceil(round(mois*365/12)*0.75), cap))
+    a2 = max(ARE_PLANCHER, 0.7*a) if (age == "m55" and a > ARE_PLANCHER) else a
+    return dict(sjr=sjr, a=a, n=n, r=r, c=c, jours=jours, a2=a2, n2=nets(a2)[0])
+ARE_JS = """function are(sal,mois,age,rc){const sjr=Math.min(sal,16020)*12/365;let a=Math.min(Math.max(.404*sjr+13.18,.57*sjr,32.13),.75*sjr);
+function nets(a){const r=Math.min(.03*sjr,Math.max(0,a-32.13)),c=a>=61?Math.min(.067*.9825*a,Math.max(0,a-r-61)):0;return[a-r-c,r,c]}
+const[n,r,c]=nets(a),cap={m55:[548,456],'55':[685,624],'57':[822,624]}[age][rc?1:0],jours=Math.max(182,Math.min(Math.ceil(Math.round(mois*365/12)*.75),cap));
+const a2=(age==='m55'&&a>92.57)?Math.max(92.57,.7*a):a;return{sjr,a,n,r,c,jours,a2,n2:nets(a2)[0]}}"""
+_ex = [(s, are(s)) for s in (1500,1800,2000,2200,2500,3000,3500,4000,5000,6000)]
+_x2 = are(2000); _x3 = are(3000); _x6 = are(6000)
+urls.append(page("allocation-chomage", "Simulateur chômage 2026 : montant et durée de l'allocation ARE",
+ "Estimez votre allocation chômage (ARE) : montant brut et net par jour et par mois, durée d'indemnisation selon l'âge, rupture conventionnelle depuis septembre 2026, dégressivité.",
+ """<h1>Simulateur d'allocation chômage (ARE)</h1>
+<p class="lead">Montant brut et net de votre allocation, par jour et par mois, et durée maximale d'indemnisation, avec les règles en vigueur fin 2026.</p>
+<div class="card"><div class="row"><div><label for="sal">Salaire brut mensuel moyen, primes comprises (€)</label><input id="sal" type="number" inputmode="decimal" value="2500" data-range="1000,10000,50" data-suffix="€"></div>
+<div><label for="mois">Mois travaillés sur les 24 derniers mois (36 dès 55 ans)</label><input id="mois" type="number" value="24" min="0" max="36" data-range="0,36,1" data-suffix="mois"></div></div>
+<div class="row"><div><label for="age">Âge à la fin du contrat</label><select id="age"><option value="m55">Moins de 55 ans</option><option value="55">55 ou 56 ans</option><option value="57">57 ans ou plus</option></select></div>
+<div><label for="rup">Motif de fin de contrat</label><select id="rup"><option value="0">Licenciement, fin de CDD ou d'intérim, démission légitime</option><option value="1">Rupture conventionnelle (depuis le 1er septembre 2026)</option></select></div></div>
+<div class="result" aria-live="polite"><div>Allocation nette estimée par mois (30 jours)</div><div class="big" id="nm">–</div>
+<div class="bar" id="bar"></div>
+<div class="kv"><span>Salaire journalier de référence</span><b id="sjr">–</b></div>
+<div class="kv"><span>Allocation brute par jour</span><b id="ab">–</b></div>
+<div class="kv"><span>Allocation nette par jour</span><b id="an">–</b></div>
+<div class="kv"><span>Soit, par rapport à votre salaire net</span><b id="tx">–</b></div>
+<div class="kv"><span>Durée maximale d'indemnisation</span><b id="du">–</b></div>
+<div class="kv"><span>À partir du 7e mois (dégressivité)</span><b id="dg">–</b></div>
+<p class="note" id="msg"></p></div></div>
+""" + AD + """
+<h2>Comment est calculée l'allocation chômage ?</h2>
+<p><b>1. Le salaire journalier de référence (SJR).</b> France Travail additionne les salaires bruts perçus sur les 24 derniers mois (36 mois à partir de 55 ans), primes comprises mais hors indemnités de licenciement, de rupture ou de congés payés, puis divise par le nombre de jours calendaires entre le début du premier contrat et la fin du dernier. Pour une personne qui a travaillé sans interruption, le SJR revient au salaire annuel brut divisé par 365. Les salaires sont retenus dans la limite de 16 020 € par mois.</p>
+<p><b>2. L'allocation brute par jour.</b> On retient le plus élevé des deux calculs : 40,4 % du SJR + 13,18 €, ou 57 % du SJR. Le résultat ne peut pas être inférieur à 32,13 € par jour, ni dépasser 75 % du SJR. Ces montants n'ont pas été revalorisés au 1er juillet 2026.</p>
+<p><b>3. Les retenues.</b> Une cotisation de retraite complémentaire de 3 % du SJR est prélevée, sans faire descendre l'allocation sous 32,13 €. La CSG (6,2 %) et la CRDS (0,5 %) s'appliquent sur 98,25 % de l'allocation lorsqu'elle atteint 61 € par jour, sans pouvoir la faire passer sous ce seuil. Les personnes dont le revenu fiscal de référence est faible paient une CSG réduite ou nulle : le simulateur retient le taux plein.</p>
+<h2>Exemples de montants</h2>
+<p>Allocation estimée pour une personne de moins de 55 ans ayant travaillé 24 mois sans interruption (taux plein de CSG) :</p>
+<div class="tablewrap"><table><thead><tr><th>Salaire brut mensuel</th><th>ARE brute / jour</th><th>ARE nette / mois</th><th>Dès le 7e mois</th></tr></thead><tbody>""" + "".join(
+ f'<tr><td>{fr(s)} €</td><td>{fr(x["a"],2)} €</td><td>{fr(x["n"]*30)} €</td><td>{fr(x["n2"]*30) + " €" if x["a2"]<x["a"] else "inchangé"}</td></tr>' for s,x in _ex) + """</tbody></table></div>
+<h2>Combien de temps dure le chômage ?</h2>
+<p>Il faut avoir travaillé au moins 6 mois (130 jours ou 910 heures) sur les 24 derniers mois, ou 36 mois à partir de 55 ans. La durée d'indemnisation est égale au nombre de jours calendaires travaillés sur cette période, multiplié par 0,75, avec un minimum de 182 jours et un maximum qui dépend de l'âge :</p>
+<div class="tablewrap"><table><thead><tr><th>Âge à la fin du contrat</th><th>Cas général</th><th>Rupture conventionnelle (depuis le 01/09/2026)</th></tr></thead><tbody>
+<tr><td>Moins de 55 ans</td><td>18 mois (548 jours)</td><td>15 mois</td></tr>
+<tr><td>55 ou 56 ans</td><td>22,5 mois (685 jours)</td><td>20,5 mois</td></tr>
+<tr><td>57 ans et plus</td><td>27 mois (822 jours)</td><td>20,5 mois</td></tr></tbody></table></div>
+<p>Durées valables en métropole. Pour les ruptures conventionnelles signées depuis le 1er septembre 2026, la loi du 11 juin 2026 a raccourci la durée maximale ; les autres motifs de fin de contrat ne sont pas concernés. Si vous envisagez une rupture conventionnelle, calculez aussi votre <a href="indemnite-licenciement.html">indemnité minimum</a> et lisez notre <a href="guide-rupture-conventionnelle.html">guide de la rupture conventionnelle</a>.</p>
+<h2>La dégressivité à partir du 7e mois</h2>
+<p>Pour les allocataires de moins de 55 ans à la fin de leur contrat, une allocation supérieure à 92,57 € brut par jour baisse de 30 % à partir du 7e mois d'indemnisation, sans pouvoir descendre sous 92,57 € par jour. Cela concerne, en pratique, les anciens salaires d'environ 4 940 € brut par mois et plus.</p>
+<p class="note">Estimation indicative pour une personne ayant travaillé de façon continue, en métropole. Ne sont pas pris en compte : le délai d'attente de 7 jours, les différés liés aux congés payés et aux indemnités supra-légales, le cumul avec une activité reprise, la retenue Alsace-Moselle et les exonérations de CSG liées au revenu fiscal. Seul France Travail calcule vos droits définitifs.</p>""",
+ faq=[("Combien touche-t-on au chômage avec 2 000 € brut ?",f"Avec 2 000 € brut par mois pendant 24 mois, le salaire journalier de référence est d'environ {fr(_x2['sjr'],2)} €. L'allocation brute est de {fr(_x2['a'],2)} € par jour, soit environ {fr(_x2['n']*30)} € net pour un mois de 30 jours."),
+      ("Combien touche-t-on au chômage avec 3 000 € brut ?",f"Environ {fr(_x3['a'],2)} € brut par jour, soit à peu près {fr(_x3['n']*30)} € net par mois de 30 jours, ce qui représente 57 % du salaire journalier de référence."),
+      ("Quelle durée de chômage après une rupture conventionnelle ?","Pour une rupture conventionnelle dont le contrat prend fin à compter du 1er septembre 2026, la durée maximale est de 15 mois avant 55 ans et de 20,5 mois à partir de 55 ans, contre 18, 22,5 et 27 mois pour un licenciement ou une fin de CDD."),
+      ("Le chômage est-il versé dès le premier jour ?","Non. Un délai d'attente de 7 jours s'applique, sauf s'il a déjà été appliqué dans les 12 derniers mois. S'y ajoutent un différé correspondant aux congés payés non pris et, si vous avez touché plus que l'indemnité légale, un différé spécifique pouvant aller jusqu'à 150 jours."),
+      ("L'allocation chômage baisse-t-elle avec le temps ?",f"Seulement pour les allocataires de moins de 55 ans dont l'allocation dépasse 92,57 € brut par jour : elle baisse alors de 30 % à partir du 7e mois, sans descendre sous ce plancher. Avec 6 000 € brut par mois, elle passe ainsi d'environ {fr(_x6['a'],2)} € à {fr(_x6['a2'],2)} € brut par jour."),
+      ("L'allocation chômage est-elle imposable ?","Oui. L'ARE est soumise à l'impôt sur le revenu et au prélèvement à la source, en plus des retenues sociales (retraite complémentaire, CSG et CRDS). Notre simulateur d'impôt sur le revenu permet d'en estimer l'effet sur une année complète.")],
+ script="""<script>
+const $=id=>document.getElementById(id);""" + COTIS_JS + ARE_JS + """
+function calc(){const sal=Math.max(0,+$('sal').value||0),age=$('age').value,rc=$('rup').value==='1',lim=age==='m55'?24:36;let mo=Math.max(0,+$('mois').value||0);if(mo>lim)mo=lim;
+const x=are(sal,mo,age,rc),e2=n=>eur2(n);
+if(mo<6){$('nm').textContent=eur(0);$('bar').innerHTML='';['sjr','ab','an','tx','du','dg'].forEach(i=>$(i).textContent='–');$('msg').textContent="Il faut avoir travaillé au moins 6 mois (130 jours ou 910 heures) sur la période de référence pour ouvrir des droits.";return}
+$('nm').textContent=eur(x.n*30);$('sjr').textContent=e2(x.sjr);$('ab').textContent=e2(x.a);$('an').textContent=e2(x.n);
+const sn=sal-cotis(sal,'nc');$('tx').textContent=sn>0?Math.round(x.n*30/sn*100)+' %':'–';
+const mm=(x.jours*12/365).toLocaleString('fr-FR',{maximumFractionDigits:1});$('du').textContent=x.jours+' jours (≈ '+mm+' mois)';
+$('dg').textContent=x.a2<x.a?eur(x.n2*30)+' net / mois':'pas de baisse';
+bar('bar',[{l:'Allocation nette',v:x.n*30,c:'var(--accent)'},{l:'Retraite complémentaire',v:x.r*30,c:'#c9a227'},{l:'CSG et CRDS',v:x.c*30,c:'#b9b3a5'}]);
+$('msg').textContent=(+$('mois').value>lim?'Avant 55 ans, seuls les 24 derniers mois comptent. ':'')+(rc?'Rupture conventionnelle : durée maximale réduite pour les fins de contrat depuis le 1er septembre 2026. ':'')+(sal>16020?'Salaire retenu dans la limite de 16 020 € par mois. ':'')+'Durée calculée sur des mois travaillés en continu.'}
+['sal','mois','age','rup'].forEach(i=>$(i).oninput=calc);calc();
+</script>"""))
+
+
+# ---------- HEURES SUPPLÉMENTAIRES ----------
+# Vérifié le 28/12/2026 : service-public F2391 (vérifiée le 11/12/2026) : majoration 25 % (36e à 43e heure) puis 50 %, accord >= 10 %,
+# réduction des cotisations salariales d'assurance vieillesse dans la limite de 11,31 %, exonération d'impôt de 7 500 € par an, contingent 220 h.
+# impots.gouv (simulateur 2027, revenus 2026) : plafond de 7 500 € net imposable pour 2026, commun avec la monétisation des RTT, montant retenu dans le RFR ;
+# brochure IR 2026 : 7 500 € net imposable = 8 037 € brut. BOSS : CSG-CRDS dues, CSG intégralement non déductible sur les heures exonérées.
+HS_RED, HS_PLAF_IR = 0.1131, 7500
+def vieil(b):
+    """Cotisations salariales d'assurance vieillesse (base + Agirc-Arrco, CEG, CET) pour un brut mensuel b."""
+    t1 = min(b, PMSS); t2 = min(max(b - PMSS, 0), 7*PMSS)
+    v = 0.069*t1 + 0.004*b + (0.0315 + 0.0086)*t1 + (0.0864 + 0.0108)*t2
+    return v + (0.0014*(t1 + t2) if b > PMSS else 0)
+def csgf(b): return 0.097 * (0.9825*min(b, 4*PMSS) + max(b - 4*PMSS, 0))
+def hs(brut, h, maj="legal", st="nc"):
+    th = brut / 151.67; hm = h * 52 / 12
+    if maj == "legal": hb = th * (1.25*min(h, 8) + 1.5*max(h - 8, 0)) * 52 / 12
+    else: hb = th * (1 + int(maj)/100) * hm
+    dc = cotis(brut + hb, st) - cotis(brut, st); dcsg = csgf(brut + hb) - csgf(brut)
+    red = min(HS_RED*hb, vieil(brut + hb) - vieil(brut))
+    autres = dc - dcsg - red
+    n = hb - autres - dcsg
+    imp = hb - autres - dcsg*0.068/0.097  # net imposable des heures sup (CSG déductible 6,8 % retirée)
+    return dict(th=th, hm=hm, hb=hb, red=red, csg=dcsg, autres=autres, n=n, imp=imp, exo=min(imp*12, HS_PLAF_IR))
+HS_JS = """function vieil(b){const t1=Math.min(b,P),t2=Math.min(Math.max(b-P,0),7*P);let v=.069*t1+.004*b+.0401*t1+.0972*t2;return v+(b>P?.0014*(t1+t2):0)}
+function csgf(b){return .097*(.9825*Math.min(b,4*P)+Math.max(b-4*P,0))}
+function hs(brut,h,maj,st){const th=brut/151.67,hm=h*52/12;const hb=maj==='legal'?th*(1.25*Math.min(h,8)+1.5*Math.max(h-8,0))*52/12:th*(1+maj/100)*hm;
+const dc=cotis(brut+hb,st)-cotis(brut,st),dcsg=csgf(brut+hb)-csgf(brut),red=Math.min(.1131*hb,vieil(brut+hb)-vieil(brut)),autres=dc-dcsg-red,n=hb-autres-dcsg,imp=hb-autres-dcsg*.068/.097;
+return{th,hm,hb,red,csg:dcsg,autres,n,imp,exo:Math.min(imp*12,7500)}}"""
+_hsx = [(SMIC if b=="smic" else b, hs(SMIC if b=="smic" else b, 4)) for b in ("smic",2000,2200,2500,3000,3500,4000,5000)]
+_hsh = [(h, hs(2500, h)) for h in (1,2,3,4,5,8,10,13)]
+_h1 = hs(2000, 4); _h2 = hs(2500, 4); _h3 = hs(2500, 10); _h4 = hs(SMIC, 1)
+urls.append(page("heures-supplementaires", "Calcul heures supplémentaires 2026 : majoration et salaire net",
+ "Calculez le montant brut et net de vos heures supplémentaires : majoration de 25 % et 50 %, réduction de cotisations de 11,31 %, exonération d'impôt jusqu'à 7 500 € par an.",
+ """<h1>Calcul des heures supplémentaires</h1>
+<p class="lead">Combien vous rapportent vos heures au-delà de 35 h ? Montant brut majoré, net après la réduction de cotisations, et part exonérée d'impôt sur le revenu.</p>
+<div class="card"><div class="row"><div><label for="sal">Salaire brut mensuel pour 35 h (€)</label><input id="sal" type="number" inputmode="decimal" value="2200" data-range="1500,8000,50" data-suffix="€"></div>
+<div><label for="h">Heures supplémentaires par semaine</label><input id="h" type="number" inputmode="decimal" value="4" min="0" max="13" step="0.5" data-range="0,13,0.5" data-suffix="h"></div></div>
+<div class="row"><div><label for="maj">Taux de majoration</label><select id="maj"><option value="legal">Légal : 25 %, puis 50 % dès 44 h</option><option value="25">25 % pour toutes les heures</option><option value="10">10 % (accord d'entreprise ou de branche)</option></select></div>
+<div><label for="st">Statut</label><select id="st"><option value="nc">Salarié non-cadre (privé)</option><option value="c">Salarié cadre (privé)</option></select></div></div>
+<div class="row"><div><label for="pas">Votre taux de prélèvement à la source (%)</label><input id="pas" type="number" inputmode="decimal" value="0" min="0" max="45" step="0.1" data-range="0,20,0.1" data-suffix="%"></div><div></div></div>
+<div class="result" aria-live="polite"><div>Gain net des heures supplémentaires par mois</div><div class="big" id="gn">–</div>
+<div class="bar" id="bar"></div>
+<div class="kv"><span>Taux horaire brut de base</span><b id="th">–</b></div>
+<div class="kv"><span>Heures supplémentaires par mois</span><b id="hm">–</b></div>
+<div class="kv"><span>Montant brut majoré par mois</span><b id="hb">–</b></div>
+<div class="kv"><span>Réduction de cotisations (11,31 % max)</span><b id="red">–</b></div>
+<div class="kv"><span>Gain net par heure supplémentaire</span><b id="nh">–</b></div>
+<div class="kv"><span>Gain net sur un an</span><b id="na">–</b></div>
+<div class="kv"><span>Part exonérée d'impôt sur le revenu (par an)</span><b id="exo">–</b></div>
+<div class="kv"><span>Prélèvement à la source évité (par mois)</span><b id="pe">–</b></div>
+<p class="note" id="msg"></p></div></div>
+""" + AD + """
+<h2>Comment sont payées les heures supplémentaires ?</h2>
+<p>Toute heure travaillée au-delà de 35 heures par semaine, à la demande ou avec l'accord de l'employeur, est une heure supplémentaire. Elle est payée au taux horaire de base, augmenté d'une majoration. Sans accord collectif, la majoration est de <b>25 % pour les 8 premières heures</b> (de la 36e à la 43e heure) et de <b>50 % à partir de la 44e heure</b>. Un accord d'entreprise ou, à défaut, de branche peut fixer un autre taux, sans descendre sous 10 %. Les heures peuvent aussi être compensées, en tout ou partie, par un repos équivalent.</p>
+<p>Le taux horaire de base se calcule en divisant le salaire mensuel brut par 151,67 heures (35 h × 52 semaines ÷ 12 mois). Le simulateur lisse de la même façon vos heures supplémentaires régulières : 4 heures par semaine représentent 17,33 heures par mois.</p>
+<h2>Pourquoi le net est plus avantageux que sur un salaire normal</h2>
+<p><b>Moins de cotisations.</b> Les cotisations salariales d'assurance vieillesse dues sur les heures supplémentaires sont réduites, dans la limite de 11,31 % de leur montant. Pour un salaire sous le plafond de la Sécurité sociale (""" + fr(PMSS) + """ € par mois en 2026), la réduction efface toute la cotisation vieillesse, base et complémentaire : il ne reste que la CSG et la CRDS (9,70 % sur 98,25 % du montant). Une heure supplémentaire perd ainsi environ 9,5 % entre le brut et le net, contre environ 21 % pour une heure normale.</p>
+<p><b>Pas d'impôt jusqu'à 7 500 € par an.</b> La rémunération des heures supplémentaires est exonérée d'impôt sur le revenu dans la limite de 7 500 € de net imposable par an (environ 8 037 € brut), plafond commun avec la monétisation des jours de RTT. Elle ne subit donc pas de prélèvement à la source. Elle reste toutefois comptée dans le revenu fiscal de référence, qui sert par exemple au calcul de certaines aides. Au-delà de 7 500 €, la part qui dépasse est imposable normalement.</p>
+<h2>Exemples : 4 heures supplémentaires par semaine</h2>
+<p>Gain pour un salarié non-cadre à 39 heures par semaine (35 h + 4 h majorées à 25 %) :</p>
+<div class="tablewrap"><table><thead><tr><th>Salaire brut (35 h)</th><th>Heures sup brutes / mois</th><th>Net / mois</th><th>Net / an</th></tr></thead><tbody>""" + "".join(
+ f'<tr><td>{fr(b,2) if b==SMIC else fr(b)} €{" (SMIC)" if b==SMIC else ""}</td><td>{fr(x["hb"])} €</td><td>{fr(x["n"])} €</td><td>{fr(x["n"]*12)} €</td></tr>' for b,x in _hsx) + """</tbody></table></div>
+<h2>Selon le nombre d'heures, pour 2 500 € brut</h2>
+<div class="tablewrap"><table><thead><tr><th>Heures sup / semaine</th><th>Durée totale</th><th>Brut majoré / mois</th><th>Net / mois</th></tr></thead><tbody>""" + "".join(
+ f'<tr><td>{h} h</td><td>{35+h} h</td><td>{fr(x["hb"])} €</td><td>{fr(x["n"])} €</td></tr>' for h,x in _hsh) + """</tbody></table></div>
+<p>À partir de la 44e heure, chaque heure est majorée de 50 %, d'où la hausse plus rapide au-delà de 8 heures. La durée de travail ne peut pas dépasser 48 heures sur une semaine, ni 44 heures en moyenne sur 12 semaines consécutives, sauf dérogation.</p>
+<h2>Contingent annuel et repos compensateur</h2>
+<p>Sans accord collectif, le contingent est de 220 heures supplémentaires par an et par salarié. Les heures faites au-delà ouvrent droit, en plus de la majoration, à une contrepartie obligatoire en repos. Sur 47 semaines travaillées (congés déduits), 4 heures par semaine représentent environ 190 heures ; à partir de 5 heures par semaine, on dépasse le contingent.</p>
+<p>Pour convertir votre salaire de base, utilisez le <a href="salaire-brut-net.html">calculateur brut en net</a> ou les pages par taux horaire, comme <a href=\"""" + h_slug(15) + """.html">15 € brut de l'heure en net</a>. Pour l'effet sur votre impôt annuel, voyez le <a href="impot-sur-le-revenu.html">simulateur d'impôt sur le revenu</a> et le <a href="guide-prelevement-a-la-source.html">guide du prélèvement à la source</a>.</p>
+<p class="note">Estimation indicative pour un salarié à temps plein du secteur privé (régime général, taux de cotisations 2026, heures supplémentaires régulières lissées sur 52 semaines). Non pris en compte : heures complémentaires des temps partiels, forfaits jours, conventions collectives particulières, mutuelle. Votre bulletin de paie fait foi.</p>""",
+ faq=[("Combien rapportent 4 heures supplémentaires par semaine ?",f"Avec 2 000 € brut par mois pour 35 h, 4 heures supplémentaires par semaine (majorées de 25 %) représentent environ {fr(_h1['hb'])} € brut et {fr(_h1['n'])} € net par mois. Avec 2 500 € brut : environ {fr(_h2['hb'])} € brut et {fr(_h2['n'])} € net par mois, sans impôt sur le revenu."),
+      ("Comment calculer une heure supplémentaire majorée à 25 % ?",f"Divisez votre salaire brut mensuel par 151,67 pour obtenir le taux horaire, puis multipliez par 1,25. Au SMIC ({fr(SMIC_H,2)} € de l'heure), une heure supplémentaire vaut {fr(SMIC_H*1.25,2)} € brut, soit environ {fr(_h4['n']/_h4['hm'],2)} € net après la réduction de cotisations."),
+      ("Les heures supplémentaires sont-elles imposables ?","Non, dans la limite de 7 500 € de net imposable par an (environ 8 037 € brut). Elles ne subissent donc pas de prélèvement à la source jusqu'à ce plafond. Elles restent soumises à la CSG et à la CRDS et sont comptées dans le revenu fiscal de référence. La part au-delà de 7 500 € est imposée normalement."),
+      ("Les heures supplémentaires sont-elles majorées à 50 % ?",f"Oui, à partir de la 44e heure de la semaine (au-delà de 8 heures supplémentaires), en l'absence d'accord collectif. Avec 2 500 € brut et 10 heures supplémentaires par semaine, le gain atteint environ {fr(_h3['n'])} € net par mois."),
+      ("Un accord peut-il réduire la majoration ?","Oui. Un accord d'entreprise ou d'établissement, ou à défaut un accord de branche, peut prévoir un taux de majoration différent, qui ne peut pas être inférieur à 10 %. Le simulateur permet de choisir ce taux."),
+      ("Les heures supplémentaires comptent-elles pour la retraite ?","Oui. La réduction de cotisations est une prise en charge : vos droits à la retraite de base et complémentaire sont calculés sur le montant total, heures supplémentaires comprises.")],
+ script="""<script>
+const $=id=>document.getElementById(id);""" + COTIS_JS + HS_JS + """
+function calc(){const sal=Math.max(0,+$('sal').value||0);let h=Math.max(0,+$('h').value||0);const hc=Math.min(h,13),maj=$('maj').value,st=$('st').value,pas=Math.max(0,+$('pas').value||0);
+if(!sal||!hc){$('gn').textContent=eur(0);$('bar').innerHTML='';['th','hm','hb','red','nh','na','exo','pe'].forEach(i=>$(i).textContent='–');$('msg').textContent=sal?'Indiquez le nombre d\\u2019heures faites au-delà de 35 h par semaine.':'Indiquez votre salaire brut mensuel.';return}
+const x=hs(sal,hc,maj,st);
+$('gn').textContent=eur(x.n);$('th').textContent=eur2(x.th);$('hm').textContent=x.hm.toLocaleString('fr-FR',{maximumFractionDigits:2})+' h';$('hb').textContent=eur(x.hb);
+$('red').textContent=eur(x.red);$('nh').textContent=eur2(x.n/x.hm);$('na').textContent=eur(x.n*12);$('exo').textContent=eur(x.exo);
+const imp=x.imp*12,exc=Math.max(0,imp-7500);$('pe').textContent=eur2(x.exo/12*pas/100);
+bar('bar',[{l:'Gain net',v:x.n,c:'var(--accent)'},{l:'CSG et CRDS',v:x.csg,c:'#b9b3a5'},{l:'Autres cotisations',v:x.autres,c:'#c9a227'}]);
+let m=[];if(h>13)m.push('La durée maximale est de 48 h par semaine : calcul limité à 13 heures supplémentaires.');
+if(hc*47>220)m.push('Sur une année (47 semaines travaillées), ce rythme dépasse le contingent légal de 220 heures (sauf accord) : les heures au-delà ouvrent droit à un repos obligatoire.');
+if(exc>0)m.push('Le net imposable de vos heures sup (≈ '+eur(imp)+' par an) dépasse le plafond de 7 500 € : '+eur(exc)+' seront imposables.');
+if(sal+x.hb>4005)m.push('Au-delà du plafond de la Sécurité sociale (4 005 € par mois), les cotisations vieillesse dues sont plus faibles : la réduction est limitée à leur montant réel, sous le maximum de 11,31 %.');
+$('msg').textContent=m.join(' ')||'Heures régulières lissées sur l\\u2019année (52 semaines).'}
+['sal','h','maj','st','pas'].forEach(i=>$(i).oninput=calc);calc();
+</script>"""))
 
 # ---------- IMPÔT SUR LE REVENU ----------
 # Barème 2026 sur les revenus 2025 (loi de finances pour 2026), vérifié le 16/11/2026 sur service-public.gouv.fr
@@ -697,7 +876,7 @@ for h in HORAIRES:
 <p>Sur chaque heure payée {h_txt(h)} € brut, un non-cadre du privé paie environ {fr(h-nc/151.67,2)} € de cotisations salariales, soit {fr(pct,1)} % : assurance vieillesse (6,90 % + 0,40 %), retraite complémentaire Agirc-Arrco (3,15 % + 0,86 %) et CSG-CRDS (9,70 % sur 98,25 % du brut). {cadre_txt}</p>
 <p>Un fonctionnaire titulaire dont les primes représentent 20 % du brut touche environ {fr(fp/151.67,2)} € net de l'heure, soit {fr(fp)} € par mois à temps plein.</p>
 {smic}<p>Sur une année à temps plein, {seo} représentent {fr(m*12)} € brut, soit environ {fr(nc*12)} € net{(' (détail : <a href="'+an_slug(a)+'.html">'+fr(a)+' € brut annuel en net</a>)') if a in ANNUELS else ''}. En mensuel, voir aussi <a href="{sal_slug(near)}.html">{fr(near)} € brut en net</a>.</p>
-<p>Les heures supplémentaires, au-delà de 35 heures, sont majorées (25 % pour les 8 premières heures en l'absence d'accord) et ne sont pas comptées ici. Pour un calcul personnalisé avec mutuelle et taux de prélèvement à la source, utilisez notre <a href="salaire-brut-net.html">calculateur de salaire brut en net</a> en choisissant la période « Horaire ».</p>
+<p>Les heures supplémentaires, au-delà de 35 heures, sont majorées (25 % pour les 8 premières heures en l'absence d'accord) et ne sont pas comptées ici : calculez-les avec notre <a href="heures-supplementaires.html">simulateur d'heures supplémentaires</a>. Pour un calcul personnalisé avec mutuelle et taux de prélèvement à la source, utilisez notre <a href="salaire-brut-net.html">calculateur de salaire brut en net</a> en choisissant la période « Horaire ».</p>
 <h2>Autres taux horaires</h2><p>{vo}</p>
 <p class="note">Estimation indicative avec les taux de cotisations 2026 du régime général. Le montant exact dépend de votre convention collective, de votre mutuelle, de votre prévoyance et de vos primes.</p>""",
      faq=[(f"{seo}, ça fait combien en net ?",f"Environ {fr(nc/151.67,2)} € net de l'heure pour un non-cadre du privé, {fr(ca/151.67,2)} € pour un cadre et {fr(fp/151.67,2)} € pour un fonctionnaire titulaire, avant impôt et avant mutuelle."),
