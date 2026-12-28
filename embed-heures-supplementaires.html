@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Heures supplémentaires – SimulMalin</title><link rel="canonical" href="https://simulmalin.fr/heures-supplementaires.html"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><base target="_blank">
+</head><body class="embed-body"><main class="wrap"><div class="card calc"><div class="row"><div><label for="sal">Salaire brut mensuel pour 35 h (€)</label><input id="sal" type="number" inputmode="decimal" value="2200" data-range="1500,8000,50" data-suffix="€"></div>
+<div><label for="h">Heures supplémentaires par semaine</label><input id="h" type="number" inputmode="decimal" value="4" min="0" max="13" step="0.5" data-range="0,13,0.5" data-suffix="h"></div></div>
+<div class="row"><div><label for="maj">Taux de majoration</label><select id="maj"><option value="legal">Légal : 25 %, puis 50 % dès 44 h</option><option value="25">25 % pour toutes les heures</option><option value="10">10 % (accord d'entreprise ou de branche)</option></select></div>
+<div><label for="st">Statut</label><select id="st"><option value="nc">Salarié non-cadre (privé)</option><option value="c">Salarié cadre (privé)</option></select></div></div>
+<div class="row"><div><label for="pas">Votre taux de prélèvement à la source (%)</label><input id="pas" type="number" inputmode="decimal" value="0" min="0" max="45" step="0.1" data-range="0,20,0.1" data-suffix="%"></div><div></div></div>
+<div class="result" aria-live="polite"><div>Gain net des heures supplémentaires par mois</div><div class="big" id="gn">–</div>
+<div class="bar" id="bar"></div>
+<div class="kv"><span>Taux horaire brut de base</span><b id="th">–</b></div>
+<div class="kv"><span>Heures supplémentaires par mois</span><b id="hm">–</b></div>
+<div class="kv"><span>Montant brut majoré par mois</span><b id="hb">–</b></div>
+<div class="kv"><span>Réduction de cotisations (11,31 % max)</span><b id="red">–</b></div>
+<div class="kv"><span>Gain net par heure supplémentaire</span><b id="nh">–</b></div>
+<div class="kv"><span>Gain net sur un an</span><b id="na">–</b></div>
+<div class="kv"><span>Part exonérée d'impôt sur le revenu (par an)</span><b id="exo">–</b></div>
+<div class="kv"><span>Prélèvement à la source évité (par mois)</span><b id="pe">–</b></div>
+<p class="note" id="msg"></p></div></div><p class="embed-by">Simulateur <a href="heures-supplementaires.html">SimulMalin</a> · résultats indicatifs</p></main>
+<script>const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).replace(/\u202f/g,'\u00a0');const eur2=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}).replace(/\u202f/g,'\u00a0');</script>
+<script src="ui.js"></script>
+<script>
+const $=id=>document.getElementById(id);const P=4005;function cotis(b,st){const csg=0.097*(0.9825*Math.min(b,4*P)+Math.max(b-4*P,0));
+if(st==='fp'){const ti=0.8*b;return 0.111*ti+0.05*Math.min(b-ti,0.2*ti)+csg}
+const t1=Math.min(b,P),t2=Math.min(Math.max(b-P,0),7*P);let c=0.069*t1+0.004*b+0.0401*t1+0.0972*t2+csg;
+if(b>P)c+=0.0014*(t1+t2);if(st==='c')c+=0.00024*Math.min(b,4*P);return c}function vieil(b){const t1=Math.min(b,P),t2=Math.min(Math.max(b-P,0),7*P);let v=.069*t1+.004*b+.0401*t1+.0972*t2;return v+(b>P?.0014*(t1+t2):0)}
+function csgf(b){return .097*(.9825*Math.min(b,4*P)+Math.max(b-4*P,0))}
+function hs(brut,h,maj,st){const th=brut/151.67,hm=h*52/12;const hb=maj==='legal'?th*(1.25*Math.min(h,8)+1.5*Math.max(h-8,0))*52/12:th*(1+maj/100)*hm;
+const dc=cotis(brut+hb,st)-cotis(brut,st),dcsg=csgf(brut+hb)-csgf(brut),red=Math.min(.1131*hb,vieil(brut+hb)-vieil(brut)),autres=dc-dcsg-red,n=hb-autres-dcsg,imp=hb-autres-dcsg*.068/.097;
+return{th,hm,hb,red,csg:dcsg,autres,n,imp,exo:Math.min(imp*12,7500)}}
+function calc(){const sal=Math.max(0,+$('sal').value||0);let h=Math.max(0,+$('h').value||0);const hc=Math.min(h,13),maj=$('maj').value,st=$('st').value,pas=Math.max(0,+$('pas').value||0);
+if(!sal||!hc){$('gn').textContent=eur(0);$('bar').innerHTML='';['th','hm','hb','red','nh','na','exo','pe'].forEach(i=>$(i).textContent='–');$('msg').textContent=sal?'Indiquez le nombre d\u2019heures faites au-delà de 35 h par semaine.':'Indiquez votre salaire brut mensuel.';return}
+const x=hs(sal,hc,maj,st);
+$('gn').textContent=eur(x.n);$('th').textContent=eur2(x.th);$('hm').textContent=x.hm.toLocaleString('fr-FR',{maximumFractionDigits:2})+' h';$('hb').textContent=eur(x.hb);
+$('red').textContent=eur(x.red);$('nh').textContent=eur2(x.n/x.hm);$('na').textContent=eur(x.n*12);$('exo').textContent=eur(x.exo);
+const imp=x.imp*12,exc=Math.max(0,imp-7500);$('pe').textContent=eur2(x.exo/12*pas/100);
+bar('bar',[{l:'Gain net',v:x.n,c:'var(--accent)'},{l:'CSG et CRDS',v:x.csg,c:'#b9b3a5'},{l:'Autres cotisations',v:x.autres,c:'#c9a227'}]);
+let m=[];if(h>13)m.push('La durée maximale est de 48 h par semaine : calcul limité à 13 heures supplémentaires.');
+if(hc*47>220)m.push('Sur une année (47 semaines travaillées), ce rythme dépasse le contingent légal de 220 heures (sauf accord) : les heures au-delà ouvrent droit à un repos obligatoire.');
+if(exc>0)m.push('Le net imposable de vos heures sup (≈ '+eur(imp)+' par an) dépasse le plafond de 7 500 € : '+eur(exc)+' seront imposables.');
+if(sal+x.hb>4005)m.push('Au-delà du plafond de la Sécurité sociale (4 005 € par mois), les cotisations vieillesse dues sont plus faibles : la réduction est limitée à leur montant réel, sous le maximum de 11,31 %.');
+$('msg').textContent=m.join(' ')||'Heures régulières lissées sur l\u2019année (52 semaines).'}
+['sal','h','maj','st','pas'].forEach(i=>$(i).oninput=calc);calc();
+</script>
+<script>(function(){function h(){parent.postMessage({simulmalin:1,h:document.documentElement.scrollHeight},'*')}addEventListener('load',h);addEventListener('input',function(){setTimeout(h,50)});addEventListener('change',h)})()</script></body></html>
